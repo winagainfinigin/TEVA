@@ -1,0 +1,576 @@
+{
+  "Schema": 2,
+  "ResearchDate": "2026-12-07",
+  "Purpose": "Report-only routing; provider/ID match is a candidate, not a semantic or repair authorization. Rules must be corroborated by context and live checks. Families are research starting points only.",
+  "Rules": [
+    {
+      "Provider": "Microsoft-Windows-KnownFolders",
+      "EventId": 1002,
+      "Category": "Profiles",
+      "Reference": "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid",
+      "Required": "Exact folder GUID, SYSTEM path, missing-file HRESULT and live absence; never infer ACL defect",
+      "Action": "folder.create (existing conditional adapter)"
+    },
+    {
+      "Provider": "Microsoft-Windows-WMI-Activity",
+      "EventId": 5858,
+      "Category": "WMI",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/system-management-components/wmi-activity-event-5858-logged-with-resultcode-0x80041032",
+      "Required": "0x80041032 identifies cancellation in documented context; correlate actual client and lifetime, not repository corruption",
+      "Action": "None"
+    },
+    {
+      "Provider": "Microsoft-Windows-DistributedCOM",
+      "EventId": 10016,
+      "Category": "COM",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/application-management/event-10016-logged-when-accessing-dcom",
+      "Required": "Match documented CLSID/AppID/context before treating as expected fallback; no global DCOM ACL change",
+      "Action": "None"
+    },
+    {
+      "Provider": "Microsoft-Windows-DNS-Client",
+      "EventId": 1023,
+      "Category": "DNS",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues",
+      "Required": "Exact HRESULT, owning NRPT rule, version, effective policy and current resolver failure; no deletion of VPN rules",
+      "Action": "None"
+    },
+    {
+      "Provider": "Microsoft-Windows-DNS-Client",
+      "EventId": 1014,
+      "Category": "DNS",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues",
+      "Required": "Current DNS query failure, resolver/path and timeout; not all old timeouts need repair",
+      "Action": "None"
+    },
+    {
+      "Provider": "Microsoft-Windows-DNS-Client",
+      "EventId": 1012,
+      "Category": "DNS",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues",
+      "Required": "Confirm actual hosts path, service access and current name resolution; admin read is not service read",
+      "Action": "None"
+    },
+    {
+      "Provider": "Microsoft-Windows-Kernel-Power",
+      "EventId": 41,
+      "Category": "BootPower",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart",
+      "Required": "Unexpected shutdown symptom; correlate bugcheck and other evidence; does not identify power supply",
+      "Action": "None"
+    },
+    {
+      "Provider": "EventLog",
+      "EventId": 6008,
+      "Category": "BootPower",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart",
+      "Required": "Unexpected shutdown history; corroborate boot timeline, no event suppression",
+      "Action": "None"
+    },
+    {
+      "Provider": "Application Error",
+      "EventId": 1000,
+      "Category": "ApplicationCrash",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-application-service-crashing-behavior",
+      "Required": "Confirm faulting executable/module, exception and current reproduction before owner-specific repair",
+      "Action": "None"
+    },
+    {
+      "Provider": "disk",
+      "EventId": 129,
+      "Category": "Storage",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+      "Required": "Confirm actual event provider/device and current controller/volume health; no indiscriminate storage reset",
+      "Action": "None"
+    },
+    {
+      "Provider": "disk",
+      "EventId": 153,
+      "Category": "Storage",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+      "Required": "Confirm actual event provider/device and current controller/volume health; no indiscriminate storage reset",
+      "Action": "None"
+    },
+    {
+      "Provider": "disk",
+      "EventId": 157,
+      "Category": "Storage",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+      "Required": "Confirm actual event provider/device and current controller/volume health; no indiscriminate storage reset",
+      "Action": "None"
+    },
+    {
+      "Provider": "Ntfs",
+      "EventId": 55,
+      "Category": "Storage",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+      "Required": "Live file system/dirty/volume evidence required; do not run intensive repairs on failing hardware",
+      "Action": "None"
+    },
+    {
+      "Provider": "Ntfs",
+      "EventId": 50,
+      "Category": "Storage",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+      "Required": "Live file system/dirty/volume evidence required; do not run intensive repairs on failing hardware",
+      "Action": "None"
+    },
+    {
+      "Provider": "Ntfs",
+      "EventId": 140,
+      "Category": "Storage",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+      "Required": "Live file system/dirty/volume evidence required; do not run intensive repairs on failing hardware",
+      "Action": "None"
+    },
+    {
+      "Provider": "Ntfs",
+      "EventId": 98,
+      "Category": "Storage",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+      "Required": "Live file system/dirty/volume evidence required; do not run intensive repairs on failing hardware",
+      "Action": "None"
+    },
+    {
+      "Provider": "Microsoft-Windows-WindowsUpdateClient",
+      "EventId": 20,
+      "Category": "WindowsUpdate",
+      "Reference": "https://learn.microsoft.com/en-us/windows/deployment/update/windows-update-logs",
+      "Required": "Exact update identity/HRESULT, later success and current applicability; do not reinstall superseded updates",
+      "Action": "None"
+    },
+    {
+      "Provider": "Service Control Manager",
+      "EventId": 7000,
+      "Category": "Services",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures",
+      "Required": "Exact service, actual SCM state/error, dependencies, lifecycle and executable owner; article examples are not universal fixes",
+      "Action": "None"
+    },
+    {
+      "Provider": "Service Control Manager",
+      "EventId": 7023,
+      "Category": "Services",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures",
+      "Required": "Exact service, actual SCM state/error, dependencies, lifecycle and executable owner; article examples are not universal fixes",
+      "Action": "None"
+    },
+    {
+      "Provider": "Service Control Manager",
+      "EventId": 7024,
+      "Category": "Services",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures",
+      "Required": "Exact service, actual SCM state/error, dependencies, lifecycle and executable owner; article examples are not universal fixes",
+      "Action": "None"
+    },
+    {
+      "Provider": "Service Control Manager",
+      "EventId": 7031,
+      "Category": "Services",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures",
+      "Required": "Exact service, actual SCM state/error, dependencies, lifecycle and executable owner; article examples are not universal fixes",
+      "Action": "None"
+    },
+    {
+      "Provider": "Microsoft-Windows-Windows Defender",
+      "EventId": 1121,
+      "Category": "Security",
+      "Reference": "https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-windows-events",
+      "Required": "Check policy enforcement and exact rule/context; a protection block is not a broken security component",
+      "Action": "None"
+    },
+    {
+      "Provider": "Microsoft-Windows-Windows Defender",
+      "EventId": 1127,
+      "Category": "Security",
+      "Reference": "https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-windows-events",
+      "Required": "Check policy enforcement and exact rule/context; a protection block is not a broken security component",
+      "Action": "None"
+    },
+    {
+      "Provider": "Microsoft-Windows-Search",
+      "EventId": 7042,
+      "Category": "Search",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/fix-problems-in-windows-search",
+      "Required": "Specific catalog corruption HRESULT and current catalog health; explicit reindex authorization required",
+      "Action": "search reset (existing conditional adapter)"
+    },
+    {
+      "Provider": "Microsoft-Windows-PowerShell",
+      "EventId": 4100,
+      "Category": "PowerShellDiagnostics",
+      "Reference": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging?view=powershell-5.1",
+      "Required": "Exact operation, process lifetime and corroborated functional failure; warning alone does not establish Windows corruption. No raw script text retained.",
+      "Action": "None"
+    },
+    {
+      "Provider": "PowerShellCore",
+      "EventId": 4100,
+      "Category": "PowerShellDiagnostics",
+      "Reference": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows",
+      "Required": "Exact operation, process lifetime and corroborated functional failure; warning alone does not establish Windows corruption. No raw script text retained.",
+      "Action": "None"
+    },
+    {
+      "Provider": "Microsoft-Windows-PowerShell",
+      "EventId": 4104,
+      "Category": "ScriptLogging",
+      "Reference": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging?view=powershell-5.1",
+      "Required": "Script-block logging may contain secrets; only metadata retained; not a repair trigger",
+      "Action": "None"
+    },
+    {
+      "Provider": "PowerShellCore",
+      "EventId": 4104,
+      "Category": "ScriptLogging",
+      "Reference": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows?view=powershell-7.3",
+      "Required": "Script-block logging may contain secrets; only metadata retained; not a repair trigger",
+      "Action": "None"
+    },
+    {
+      "Provider": "VSS",
+      "EventId": 8193,
+      "Category": "Backup",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list",
+      "Required": "Exact HRESULT and failing writer/component; cited cases are not blanket registration repair",
+      "Action": "None"
+    },
+    {
+      "Provider": "VSS",
+      "EventId": 13,
+      "Category": "Backup",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list",
+      "Required": "Exact HRESULT and failing writer/component; cited cases are not blanket registration repair",
+      "Action": "None"
+    },
+    {
+      "Provider": "Microsoft-Windows-TaskScheduler",
+      "EventId": 101,
+      "Category": "Tasks",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/system-management-components/troubleshoot-scheduled-tasks-not-running",
+      "Required": "Correlate exact task identity, result code, task definition, last run and enabled state; not all start failures are missing executables",
+      "Action": "None; classification and live component corroboration only"
+    },
+    {
+      "Provider": "Microsoft-Windows-TaskScheduler",
+      "EventId": 203,
+      "Category": "Tasks",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/system-management-components/troubleshoot-scheduled-tasks-not-running",
+      "Required": "Correlate exact task action and numeric result; verify current target and principal without launching arbitrary task",
+      "Action": "None; classification and live component corroboration only"
+    },
+    {
+      "Provider": "Microsoft-Windows-Install-Agent",
+      "EventId": 2007,
+      "Category": "StoreAppx",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/modern-inbox-store-apps-troubleshooting-guidance",
+      "Required": "Provider-specific event payload required; correlate exact package, numeric result and interactive user; not proof of StateRepository corruption",
+      "Action": "None; classification and live component corroboration only"
+    },
+    {
+      "Provider": "Microsoft-Windows-Install-Agent",
+      "EventId": 2008,
+      "Category": "StoreAppx",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/modern-inbox-store-apps-troubleshooting-guidance",
+      "Required": "Exact package and operation context required; no universal event-specific repair established",
+      "Action": "None; classification and live component corroboration only"
+    },
+    {
+      "Provider": "Microsoft-Windows-Store",
+      "EventId": 8002,
+      "Category": "StoreAppx",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/troubleshooting-microsoft-store-apps-download-failure",
+      "Required": "Exact operation, package and numeric error required; no blanket Store reset",
+      "Action": "None; classification and live component corroboration only"
+    }
+  ],
+  "Families": [
+    {
+      "Category": "Profiles",
+      "Reference": "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid",
+      "Required": "Resolve actual profile and folder API, account context, path, live existence and access",
+      "Providers": [
+        "Microsoft-Windows-KnownFolders",
+        "Microsoft-Windows-Known Folders",
+        "Microsoft-Windows-Winlogon",
+        "Microsoft-Windows-User Profiles Service",
+        "Microsoft-Windows-User Profile Service"
+      ]
+    },
+    {
+      "Category": "StoreAppx",
+      "Reference": "https://learn.microsoft.com/en-us/windows/win32/appxpkg/troubleshooting",
+      "Required": "Exact package identity, HRESULT, activity, owner, dependency and current install/function; no blanket re-registration",
+      "Providers": [
+        "Microsoft-Windows-AppXDeployment-Server",
+        "Microsoft-Windows-AppXDeployment",
+        "Microsoft-Windows-AppxPackagingOM",
+        "Microsoft-Windows-AppModel-State",
+        "Microsoft-Windows-StateRepository",
+        "Microsoft-Windows-Install-Agent",
+        "Microsoft-Windows-Store",
+        "Windows-ApplicationModel-Store-SDK",
+        "WindowsAppRuntime Installer",
+        "Microsoft-Windows-Push-To-Install-Service",
+        "Microsoft-Windows-AppModel-Runtime",
+        "Microsoft-Windows-AppReadiness"
+      ]
+    },
+    {
+      "Category": "Virtualization",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/virtualization/virtual-machine-settings-troubleshooting-guidance",
+      "Required": "Actual feature state, owned VM/network, lifecycle and current failure; no global reset",
+      "Providers": [
+        "Microsoft-Windows-Hyper-V-VmSwitch",
+        "Microsoft-Windows-Hyper-V-Hypervisor",
+        "Microsoft-Windows-Hyper-V-Compute",
+        "Microsoft-Windows-Hyper-V-VMMS",
+        "Microsoft-Windows-Host-Network-Service",
+        "WSL",
+        "Microsoft-Windows-Lxss"
+      ]
+    },
+    {
+      "Category": "WMI",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/system-management-components/wmi-activity-event-5858-logged-with-resultcode-0x80041032",
+      "Required": "Distinguish client failure, provider failure and repository damage with independent live checks",
+      "Providers": [
+        "Microsoft-Windows-WMI-Activity",
+        "Microsoft-Windows-WMI"
+      ]
+    },
+    {
+      "Category": "Tasks",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/system-management-components/troubleshoot-scheduled-tasks-not-running",
+      "Required": "Exact task, last run, action/principal, owner and current target state; no arbitrary task execution",
+      "Providers": [
+        "Microsoft-Windows-TaskScheduler"
+      ]
+    },
+    {
+      "Category": "Storage",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/troubleshoot-data-corruption-and-disk-errors",
+      "Required": "Current device identity, reliability, transport, volume and filesystem; expected no-medium versus actual failure",
+      "Providers": [
+        "Microsoft-Windows-StorPort",
+        "Microsoft-Windows-StorDiag",
+        "disk",
+        "Ntfs",
+        "Microsoft-Windows-Ntfs",
+        "storahci",
+        "stornvme",
+        "volmgr",
+        "partmgr",
+        "volsnap",
+        "Microsoft-Windows-Storage-ClassPnP"
+      ]
+    },
+    {
+      "Category": "Hardware",
+      "Reference": "https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/whea-hardware-error-events",
+      "Required": "Hardware event source and live device/firmware evidence; no power or voltage change",
+      "Providers": [
+        "Microsoft-Windows-WHEA-Logger",
+        "Microsoft-Windows-Kernel-WHEA",
+        "Microsoft-Windows-PCI"
+      ]
+    },
+    {
+      "Category": "BootPower",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/event-id-41-restart",
+      "Required": "Correlate boot/session/bugcheck, actual hardware or software fault and current recovery health",
+      "Providers": [
+        "Microsoft-Windows-Kernel-Power",
+        "Microsoft-Windows-Kernel-Boot",
+        "EventLog",
+        "Microsoft-Windows-Eventlog",
+        "Microsoft-Windows-Kernel-EventTracing",
+        "Microsoft-Windows-Diagnostics-Performance"
+      ]
+    },
+    {
+      "Category": "Encryption",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/windows-security/bitlocker-issues-troubleshooting",
+      "Required": "Current protector types, encryption, TPM and policy; do not retrieve recovery secrets or change protectors",
+      "Providers": [
+        "Microsoft-Windows-BitLocker-Driver",
+        "Microsoft-Windows-BitLocker-API",
+        "Microsoft-Windows-TPM-WMI",
+        "TPM"
+      ]
+    },
+    {
+      "Category": "COM",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/application-management/event-10016-logged-when-accessing-dcom",
+      "Required": "Exact CLSID/AppID and owner-specific functional evidence; no blanket permission change",
+      "Providers": [
+        "Microsoft-Windows-DistributedCOM",
+        "DCOM"
+      ]
+    },
+    {
+      "Category": "Devices",
+      "Reference": "https://learn.microsoft.com/en-us/windows-hardware/drivers/install/setupapi-device-installation-log-entries",
+      "Required": "Live device problem code, exact hardware identity and correlated setup log; preserve disabled devices",
+      "Providers": [
+        "Microsoft-Windows-Kernel-PnP",
+        "Microsoft-Windows-DeviceSetupManager",
+        "Microsoft-Windows-UserPnp",
+        "Microsoft-Windows-DriverFrameworks-UserMode",
+        "BTHUSB"
+      ]
+    },
+    {
+      "Category": "DNS",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues",
+      "Required": "Actual resolver/hosts/NRPT policy and owned namespace; do not assume service access from ACL summary",
+      "Providers": [
+        "Microsoft-Windows-DNS-Client"
+      ]
+    },
+    {
+      "Category": "Network",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/tcp-ip-connectivity-issues-troubleshooting",
+      "Required": "Current path/interface/transport/port pressure and owner; avoid blanket reset",
+      "Providers": [
+        "Tcpip",
+        "Microsoft-Windows-TCPIP",
+        "Microsoft-Windows-WLAN-AutoConfig",
+        "Microsoft-Windows-NlaSvc",
+        "Microsoft-Windows-Dhcp-Client",
+        "e1dexpress",
+        "Microsoft-Windows-WinRM",
+        "Microsoft-Windows-TerminalServices-ClientActiveXCore",
+        "Microsoft-Windows-TerminalServices-LocalSessionManager"
+      ]
+    },
+    {
+      "Category": "Firewall",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/tcp-ip-connectivity-issues-troubleshooting",
+      "Required": "Actual denied operation/filter/policy and appropriate permission baseline; preserve security",
+      "Providers": [
+        "Microsoft-Windows-Windows Firewall With Advanced Security",
+        "Microsoft-Windows-WFP"
+      ]
+    },
+    {
+      "Category": "SMB",
+      "Reference": "https://learn.microsoft.com/en-us/windows-server/storage/file-server/troubleshoot/troubleshooting-smb",
+      "Required": "Confirm client/server version, access, negotiated protocol and live operation",
+      "Providers": [
+        "Microsoft-Windows-SMBServer",
+        "Microsoft-Windows-SMBClient"
+      ]
+    },
+    {
+      "Category": "Security",
+      "Reference": "https://learn.microsoft.com/en-us/defender-endpoint/troubleshoot-microsoft-defender-antivirus",
+      "Required": "Current detection/protection policy and specific operation; security alerts not repair permission",
+      "Providers": [
+        "Microsoft-Windows-Windows Defender",
+        "Microsoft-Windows-Security-Mitigations",
+        "Microsoft-Windows-Security-LessPrivilegedAppContainer",
+        "Microsoft-Windows-Privacy-Auditing"
+      ]
+    },
+    {
+      "Category": "Updates",
+      "Reference": "https://learn.microsoft.com/en-us/windows/deployment/update/windows-update-logs",
+      "Required": "Exact current failure and servicing policy, identity and HRESULT; historical records not enough",
+      "Providers": [
+        "Microsoft-Windows-WindowsUpdateClient",
+        "Microsoft-Windows-Bits-Client",
+        "Microsoft-Windows-Servicing"
+      ]
+    },
+    {
+      "Category": "Search",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/fix-problems-in-windows-search",
+      "Required": "Current index query/catalog status, scope and exact HRESULT; preserve healthy catalog",
+      "Providers": [
+        "Microsoft-Windows-Search"
+      ]
+    },
+    {
+      "Category": "Services",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/troubleshoot-netlogon-service-startup-failures",
+      "Required": "Current exact SCM state and error, owner/dependencies and supported source",
+      "Providers": [
+        "Service Control Manager"
+      ]
+    },
+    {
+      "Category": "ApplicationCrash",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-application-service-crashing-behavior",
+      "Required": "Actual reproduction, owner, dependency and faulting module; no generic DLL registration",
+      "Providers": [
+        "Application Error",
+        "Application Hang",
+        "Windows Error Reporting",
+        "SideBySide",
+        "Microsoft-Windows-RestartManager",
+        "winsrvext"
+      ]
+    },
+    {
+      "Category": "Backup",
+      "Reference": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/backup-and-storage/no-vss-writers-listed-run-vssadmin-list",
+      "Required": "Current writer status and exact failing component; no arbitrary registry changes",
+      "Providers": [
+        "VSS"
+      ]
+    },
+    {
+      "Category": "ScriptLogging",
+      "Reference": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging?view=powershell-5.1",
+      "Required": "No raw script or event body; logging is not automatically a malfunction",
+      "Providers": [
+        "Microsoft-Windows-PowerShell",
+        "PowerShell",
+        "PowerShellCore"
+      ]
+    },
+    {
+      "Category": "Retirement",
+      "Reference": "https://learn.microsoft.com/en-us/windows/whats-new/deprecated-features-resources",
+      "Required": "Check build and feature support before treating absence or retirement as malfunction",
+      "Providers": [
+        "VBScriptDeprecationAlert"
+      ]
+    },
+    {
+      "Category": "IdentityCrypto",
+      "Reference": "",
+      "Required": "Provider-specific research required: current sign-in/crypto/credential context; never export secrets",
+      "Providers": [
+        "Microsoft-Windows-CloudStore",
+        "Microsoft-Windows-Crypto-NCrypt",
+        "Microsoft-Windows-Crypto-DPAPI",
+        "Microsoft-Windows-LiveId",
+        "Microsoft-Windows-AAD",
+        "Microsoft-Windows-HelloForBusiness",
+        "Microsoft-Windows-User Device Registration"
+      ]
+    },
+    {
+      "Category": "CloudAndSettings",
+      "Reference": "",
+      "Required": "Provider-specific research required: live feature and owner, no settings or account reset",
+      "Providers": [
+        "Microsoft-Windows-CloudRestoreLauncher",
+        "Microsoft-Windows-UserSettingsBackup-Orchestrator",
+        "Microsoft-Windows-PushNotifications-Platform",
+        "Microsoft-Windows-UniversalTelemetryClient"
+      ]
+    },
+    {
+      "Category": "Diagnostics",
+      "Reference": "",
+      "Required": "Provider-specific research required: exact diagnostic outcome and actual target component",
+      "Providers": [
+        "Microsoft-Windows-Diagnosis-Scheduled",
+        "Microsoft-Windows-Diagnosis-DPS"
+      ]
+    }
+  ]
+}

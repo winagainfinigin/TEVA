@@ -1,0 +1,77 @@
+Routine,Disposition
+Invoke-EventViewerFixer,Replaced; core engine and structured reports
+Log,Replaced; core engine and structured reports
+Issue,Replaced; core engine and structured reports
+Changed,Replaced; core engine and structured reports
+Need-Reboot,Replaced; core engine and structured reports
+Step,Replaced; core engine and structured reports
+Quote-NativeArg,Replaced; bounded process transport
+Test-ReadOnlyNative,Replaced; bounded process transport
+Invoke-BoundedNativeProbe,Replaced; bounded process transport
+Invoke-Native,Replaced; bounded process transport
+Prepare-Change,Replaced; core engine and structured reports
+Read-Reg,Deferred; generic registry mutation/undo not ported
+Reg-State,Deferred; generic registry mutation/undo not ported
+Same-State,Deferred; generic registry mutation/undo not ported
+Write-Reg,Deferred; generic registry mutation/undo not ported
+Save-Entry,Replaced; core engine and structured reports
+Set-Reg,Deferred; generic registry mutation/undo not ported
+Get-EventText,Replaced; optional redacted metadata provider
+Get-EventData,Replaced; optional redacted metadata provider
+Read-EventBatch,Replaced; optional redacted metadata provider
+Read-Events,Replaced; optional redacted metadata provider
+Run-LiveProbe,Replaced; core engine and structured reports
+Test-SearchQuery,Ported or replaced; narrower current module implementation
+Test-WuaStore,Ported or replaced; narrower current module implementation
+Test-UpdateIdle,Ported or replaced; narrower current module implementation
+Test-Unmanaged,Ported or replaced; narrower current module implementation
+Repair-WuaStore,Rejected prior broad cache reset; exact WUA retry instead
+Test-BaseCounters,Ported or replaced; narrower current module implementation
+Repair-BaseCounters,Ported or replaced; narrower current module implementation
+Repair-WmiPerfProjection,Ported or replaced; narrower current module implementation
+Inspect-TaskScheduler,Ported or replaced; narrower current module implementation
+Repair-FailedAutomaticServices,Ported or replaced; narrower current module implementation
+Test-EventInfrastructure,Ported or replaced; narrower current module implementation
+Test-LiveUdpPressure,Deferred; no validated owner-specific repair or full probe in current build
+DNS-Healthy,Ported or replaced; narrower current module implementation
+IP-Healthy,Deferred; no validated owner-specific repair or full probe in current build
+Get-UdpRange,Deferred; no validated owner-specific repair or full probe in current build
+Restart-SearchService,"Deferred; no validated catalog reset ABI/live test, no file move"
+Save-SetupEvidence,Deferred; no validated owner-specific repair or full probe in current build
+Test-OnlineRepairAllowed,Ported or replaced; narrower current module implementation
+Get-RecentWuaFailures,Ported or replaced; narrower current module implementation
+Repair-PreviouslyFailedUpdates,Ported or replaced; narrower current module implementation
+Repair-DefenderSignatures,Ported or replaced; narrower current module implementation
+Test-CoreEventChannels,Replaced; optional redacted metadata provider
+Inspect-RecoveryInfrastructure,Ported or replaced; narrower current module implementation
+Test-UpdateInstallIdle,Ported or replaced; narrower current module implementation
+Find-MissingDeviceDrivers,Deferred; no validated owner-specific repair or full probe in current build
+Invoke-SearchCatalogApi,"Deferred; no validated catalog reset ABI/live test, no file move"
+Repair-SystemProfileFolders,Ported or replaced; narrower current module implementation
+Test-TaskDefinitions,Ported or replaced; narrower current module implementation
+Test-NetworkProviderAndPolicy,Ported or replaced; narrower current module implementation
+Test-DumpPlacement,Deferred; no validated owner-specific repair or full probe in current build
+Get-EvfHash,Replaced; core engine and structured reports
+Write-EvfOutcome,Replaced; core engine and structured reports
+Start-EvfAttempt,Replaced; core engine and structured reports
+Test-MicrosoftSignature,Ported or replaced; narrower current module implementation
+Test-NormalLocalPath,Ported or replaced; narrower current module implementation
+Get-EvfServiceExe,Ported or replaced; narrower current module implementation
+Get-MsiCom,Ported or replaced; narrower current module implementation
+Get-MsiData,Ported or replaced; narrower current module implementation
+Get-EvfMsiIdentity,Ported or replaced; narrower current module implementation
+Get-EvfMsiProducts,Ported or replaced; narrower current module implementation
+Get-EvfWinGet,Deferred; no validated owner-specific repair or full probe in current build
+Test-EvfServiceRecovered,Ported or replaced; narrower current module implementation
+Repair-MsiServiceLadder,Ported or replaced; narrower current module implementation
+Repair-RetiredMapsService,Ported or replaced; narrower current module implementation
+Initialize-EvfAccessCheck,Ported or replaced; narrower current module implementation
+Test-EvfServiceDacl,Ported or replaced; narrower current module implementation
+Repair-HostsServiceAccess,"Replaced; access simulation only, no unsupported ACL correction"
+Test-FirewallServiceAccess,"Replaced; access simulation only, no unsupported ACL correction"
+Invoke-EvfInboxPowerShell,Replaced; bounded process transport
+Repair-AppxLadder,Ported or replaced; narrower current module implementation
+Inspect-StorageAttribution,Deferred; no validated owner-specific repair or full probe in current build
+Test-TaskTargetExact,Ported or replaced; narrower current module implementation
+Save-EvfResumeState,Replaced; core engine and structured reports
+Invoke-FinalHealthPass,Replaced; core engine and structured reports

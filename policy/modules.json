@@ -1,0 +1,107 @@
+[
+  {
+    "Name": "Services",
+    "Depends": [],
+    "Timeout": 45
+  },
+  {
+    "Name": "EventLog",
+    "Depends": [
+      "Services"
+    ],
+    "Timeout": 40
+  },
+  {
+    "Name": "KnownFolders",
+    "Depends": [],
+    "Timeout": 45
+  },
+  {
+    "Name": "Drivers",
+    "Depends": [
+      "Services"
+    ],
+    "Timeout": 240
+  },
+  {
+    "Name": "Installer",
+    "Depends": [
+      "Services",
+      "Drivers"
+    ],
+    "Timeout": 240,
+    "Investigate": true
+  },
+  {
+    "Name": "Defender",
+    "Depends": [],
+    "Timeout": 50
+  },
+  {
+    "Name": "DNS",
+    "Depends": [
+      "Services"
+    ],
+    "Timeout": 60
+  },
+  {
+    "Name": "Counters",
+    "Depends": [],
+    "Timeout": 60
+  },
+  {
+    "Name": "WMI",
+    "Depends": [
+      "Services",
+      "Counters"
+    ],
+    "Timeout": 90
+  },
+  {
+    "Name": "AppxStore",
+    "Depends": [
+      "Services"
+    ],
+    "Timeout": 90
+  },
+  {
+    "Name": "WindowsUpdate",
+    "Depends": [
+      "Services"
+    ],
+    "Timeout": 120
+  },
+  {
+    "Name": "Firewall",
+    "Depends": [
+      "Services"
+    ],
+    "Timeout": 90,
+    "Investigate": true
+  },
+  {
+    "Name": "Search",
+    "Depends": [
+      "Services"
+    ],
+    "Timeout": 90
+  },
+  {
+    "Name": "Tasks",
+    "Depends": [
+      "Services"
+    ],
+    "Timeout": 300,
+    "Investigate": true
+  },
+  {
+    "Name": "Storage",
+    "Depends": [],
+    "Timeout": 70
+  },
+  {
+    "Name": "Platform",
+    "Depends": [],
+    "Timeout": 70
+  }
+]

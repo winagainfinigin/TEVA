@@ -1,0 +1,350 @@
+Source,Routine,Disposition
+Event_Viewer_Fixer.ps1,Log,Replaced; core engine and structured reports
+Event_Viewer_Fixer.ps1,Issue,Replaced; core engine and structured reports
+Event_Viewer_Fixer.ps1,Changed,Replaced; core engine and structured reports
+Event_Viewer_Fixer.ps1,Need-Reboot,Replaced; core engine and structured reports
+Event_Viewer_Fixer.ps1,Step,Replaced; core engine and structured reports
+Event_Viewer_Fixer.ps1,Invoke-Native,Replaced; bounded process transport
+Event_Viewer_Fixer.ps1,Prepare-Change,Replaced; core engine and structured reports
+Event_Viewer_Fixer.ps1,Read-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer.ps1,Reg-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer.ps1,Same-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer.ps1,Write-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer.ps1,Save-Entry,Replaced; core engine and structured reports
+Event_Viewer_Fixer.ps1,Set-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer.ps1,Get-EventText,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer.ps1,Get-EventData,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer.ps1,Read-Events,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer.ps1,DNS-Healthy,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer.ps1,IP-Healthy,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer.ps1,Restart-SearchService,"Deferred; no validated catalog reset ABI/live test, no file move"
+Event_Viewer_Fixer.ps1,Rebuild-SearchCatalog,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_Paste_Ready.txt,Invoke-EventViewerFixer,Replaced; core engine and structured reports
+Event_Viewer_Fixer_Paste_Ready.txt,Log,Replaced; core engine and structured reports
+Event_Viewer_Fixer_Paste_Ready.txt,Issue,Replaced; core engine and structured reports
+Event_Viewer_Fixer_Paste_Ready.txt,Changed,Replaced; core engine and structured reports
+Event_Viewer_Fixer_Paste_Ready.txt,Need-Reboot,Replaced; core engine and structured reports
+Event_Viewer_Fixer_Paste_Ready.txt,Step,Replaced; core engine and structured reports
+Event_Viewer_Fixer_Paste_Ready.txt,Invoke-Native,Replaced; bounded process transport
+Event_Viewer_Fixer_Paste_Ready.txt,Prepare-Change,Replaced; core engine and structured reports
+Event_Viewer_Fixer_Paste_Ready.txt,Read-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_Paste_Ready.txt,Reg-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_Paste_Ready.txt,Same-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_Paste_Ready.txt,Write-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_Paste_Ready.txt,Save-Entry,Replaced; core engine and structured reports
+Event_Viewer_Fixer_Paste_Ready.txt,Set-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_Paste_Ready.txt,Get-EventText,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_Paste_Ready.txt,Get-EventData,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_Paste_Ready.txt,Read-Events,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_Paste_Ready.txt,DNS-Healthy,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_Paste_Ready.txt,IP-Healthy,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_Paste_Ready.txt,Restart-SearchService,"Deferred; no validated catalog reset ABI/live test, no file move"
+Event_Viewer_Fixer_Paste_Ready.txt,Rebuild-SearchCatalog,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Invoke-EventViewerFixer,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Log,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Issue,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Changed,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Need-Reboot,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Step,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Invoke-Native,Replaced; bounded process transport
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Prepare-Change,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Read-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Reg-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Same-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Write-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Save-Entry,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Set-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Get-EventText,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Get-EventData,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Read-Events,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v3_Paste_Ready.txt,DNS-Healthy,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v3_Paste_Ready.txt,IP-Healthy,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Get-UdpRange,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Restart-SearchService,"Deferred; no validated catalog reset ABI/live test, no file move"
+Event_Viewer_Fixer_v3_Paste_Ready.txt,Rebuild-SearchCatalog,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Invoke-EventViewerFixer,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Log,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Issue,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Changed,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Need-Reboot,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Step,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Invoke-Native,Replaced; bounded process transport
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Prepare-Change,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Read-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Reg-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Same-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Write-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Save-Entry,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Set-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Get-EventText,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Get-EventData,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Read-Events,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,DNS-Healthy,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,IP-Healthy,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Get-UdpRange,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Restart-SearchService,"Deferred; no validated catalog reset ABI/live test, no file move"
+Event_Viewer_Fixer_v4_Deep_Paste_Ready.txt,Rebuild-SearchCatalog,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Invoke-EventViewerFixer,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Log,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Issue,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Changed,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Need-Reboot,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Step,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Invoke-Native,Replaced; bounded process transport
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Prepare-Change,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Read-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Reg-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Same-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Write-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Save-Entry,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Set-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Get-EventText,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Get-EventData,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Read-EventBatch,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Read-Events,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Run-LiveProbe,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Test-SearchQuery,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Test-WuaStore,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Test-UpdateIdle,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Test-Unmanaged,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Repair-WuaStore,Rejected prior broad cache reset; exact WUA retry instead
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Test-BaseCounters,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Repair-BaseCounters,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Repair-WmiPerfProjection,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Inspect-AppxRegistration,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Inspect-TaskScheduler,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Repair-FailedAutomaticServices,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Test-EventInfrastructure,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Test-LiveUdpPressure,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Invoke-ServicingRepair,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,DNS-Healthy,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,IP-Healthy,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Get-UdpRange,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Restart-SearchService,"Deferred; no validated catalog reset ABI/live test, no file move"
+Event_Viewer_Fixer_v5_Independent_Paste_Ready.txt,Rebuild-SearchCatalog,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Invoke-EventViewerFixer,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Log,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Issue,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Changed,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Need-Reboot,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Step,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Quote-NativeArg,Replaced; bounded process transport
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Test-ReadOnlyNative,Replaced; bounded process transport
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Invoke-BoundedNativeProbe,Replaced; bounded process transport
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Invoke-Native,Replaced; bounded process transport
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Prepare-Change,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Read-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Reg-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Same-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Write-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Save-Entry,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Set-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Get-EventText,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Get-EventData,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Read-EventBatch,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Read-Events,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Run-LiveProbe,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Test-SearchQuery,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Test-WuaStore,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Test-UpdateIdle,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Test-Unmanaged,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Repair-WuaStore,Rejected prior broad cache reset; exact WUA retry instead
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Test-BaseCounters,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Repair-BaseCounters,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Repair-WmiPerfProjection,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Inspect-AppxRegistration,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Inspect-TaskScheduler,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Repair-FailedAutomaticServices,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Test-EventInfrastructure,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Test-LiveUdpPressure,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Invoke-ServicingRepair,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,DNS-Healthy,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,IP-Healthy,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Get-UdpRange,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Restart-SearchService,"Deferred; no validated catalog reset ABI/live test, no file move"
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Rebuild-SearchCatalog,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Save-ServicingEvidence,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Find-RepairMedia,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Test-OnlineRepairAllowed,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Get-RecentWuaFailures,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Repair-PreviouslyFailedUpdates,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Repair-DefenderSignatures,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Test-CoreEventChannels,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Repair-InboxEventFiles,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Inspect-RecoveryInfrastructure,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Test-UpdateInstallIdle,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Find-MissingDeviceDrivers,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Repair-CoreServiceFiles,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v6_Adaptive_Paste_Ready.txt,Invoke-FinalHealthPass,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Invoke-EventViewerFixer,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Log,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Issue,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Changed,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Need-Reboot,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Step,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Quote-NativeArg,Replaced; bounded process transport
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-ReadOnlyNative,Replaced; bounded process transport
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Invoke-BoundedNativeProbe,Replaced; bounded process transport
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Invoke-Native,Replaced; bounded process transport
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Prepare-Change,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Read-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Reg-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Same-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Write-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Save-Entry,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Set-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Get-EventText,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Get-EventData,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Read-EventBatch,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Read-Events,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Run-LiveProbe,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-SearchQuery,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-WuaStore,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-UpdateIdle,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-Unmanaged,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Repair-WuaStore,Rejected prior broad cache reset; exact WUA retry instead
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-BaseCounters,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Repair-BaseCounters,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Repair-WmiPerfProjection,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Inspect-AppxRegistration,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Inspect-TaskScheduler,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Repair-FailedAutomaticServices,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-EventInfrastructure,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-LiveUdpPressure,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v7_Paste_Ready.txt,DNS-Healthy,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,IP-Healthy,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Get-UdpRange,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Restart-SearchService,"Deferred; no validated catalog reset ABI/live test, no file move"
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Save-SetupEvidence,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-OnlineRepairAllowed,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Get-RecentWuaFailures,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Repair-PreviouslyFailedUpdates,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Repair-DefenderSignatures,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-CoreEventChannels,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Inspect-RecoveryInfrastructure,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-UpdateInstallIdle,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Find-MissingDeviceDrivers,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Invoke-SearchCatalogApi,"Deferred; no validated catalog reset ABI/live test, no file move"
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Repair-SystemProfileFolders,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Repair-ExactServiceMsi,Historical only; no direct equivalent claimed
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-TaskDefinitions,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-NetworkProviderAndPolicy,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Test-DumpPlacement,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v7_Paste_Ready.txt,Invoke-FinalHealthPass,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Invoke-EventViewerFixer,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Log,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Issue,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Changed,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Need-Reboot,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Step,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Quote-NativeArg,Replaced; bounded process transport
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-ReadOnlyNative,Replaced; bounded process transport
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Invoke-BoundedNativeProbe,Replaced; bounded process transport
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Invoke-Native,Replaced; bounded process transport
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Prepare-Change,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Read-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Reg-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Same-State,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Write-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Save-Entry,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Set-Reg,Deferred; generic registry mutation/undo not ported
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Get-EventText,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Get-EventData,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Read-EventBatch,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Read-Events,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Run-LiveProbe,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-SearchQuery,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-WuaStore,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-UpdateIdle,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-Unmanaged,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Repair-WuaStore,Rejected prior broad cache reset; exact WUA retry instead
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-BaseCounters,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Repair-BaseCounters,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Repair-WmiPerfProjection,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Inspect-TaskScheduler,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Repair-FailedAutomaticServices,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-EventInfrastructure,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-LiveUdpPressure,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,DNS-Healthy,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,IP-Healthy,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Get-UdpRange,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Restart-SearchService,"Deferred; no validated catalog reset ABI/live test, no file move"
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Save-SetupEvidence,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-OnlineRepairAllowed,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Get-RecentWuaFailures,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Repair-PreviouslyFailedUpdates,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Repair-DefenderSignatures,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-CoreEventChannels,Replaced; optional redacted metadata provider
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Inspect-RecoveryInfrastructure,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-UpdateInstallIdle,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Find-MissingDeviceDrivers,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Invoke-SearchCatalogApi,"Deferred; no validated catalog reset ABI/live test, no file move"
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Repair-SystemProfileFolders,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-TaskDefinitions,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-NetworkProviderAndPolicy,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-DumpPlacement,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Get-EvfHash,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Write-EvfOutcome,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Start-EvfAttempt,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-MicrosoftSignature,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-NormalLocalPath,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Get-EvfServiceExe,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Get-MsiCom,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Get-MsiData,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Get-EvfMsiIdentity,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Get-EvfMsiProducts,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Get-EvfWinGet,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-EvfServiceRecovered,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Repair-MsiServiceLadder,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Repair-RetiredMapsService,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Initialize-EvfAccessCheck,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-EvfServiceDacl,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Repair-HostsServiceAccess,"Replaced; access simulation only, no unsupported ACL correction"
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-FirewallServiceAccess,"Replaced; access simulation only, no unsupported ACL correction"
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Invoke-EvfInboxPowerShell,Replaced; bounded process transport
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Repair-AppxLadder,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Inspect-StorageAttribution,Deferred; no validated owner-specific repair or full probe in current build
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Test-TaskTargetExact,Ported or replaced; narrower current module implementation
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Save-EvfResumeState,Replaced; core engine and structured reports
+Event_Viewer_Fixer_v8_Escalation_Paste_Ready.txt,Invoke-FinalHealthPass,Replaced; core engine and structured reports
+Windows_Repair_Evidence_Collector.txt,Note,Historical only; no direct equivalent claimed
+Windows_Repair_Evidence_Collector.txt,Probe,Historical only; no direct equivalent claimed
+Windows_Repair_Evidence_Collector.txt,Native,Historical only; no direct equivalent claimed
+Windows_Repair_Evidence_Collector.txt,RegValues,Historical only; no direct equivalent claimed
+Windows_Repair_Evidence_Collector.txt,AclInfo,Historical only; no direct equivalent claimed
+Windows_Repair_Evidence_Collector.txt,TailMatches,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Invoke-ScanFixEventHealth,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Require-Admin,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Log,Replaced; core engine and structured reports
+event viewer fixer.txt,Section,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Save-RegistryValues,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Restore-RegistryValues,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Set-RegistryValueSafe,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Test-NetworkBasic,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Fix-DNS,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Fix-WMI,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Fix-Time,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Fix-Servicing,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Fix-WindowsUpdatePolicy,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Fix-NTFS,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Fix-GPU-TDR,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Fix-NIC-Intel,Historical only; no direct equivalent claimed
+event viewer fixer.txt,CheckRepair-Winlogon,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Fix-ServiceTimeout,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Fix-SearchIndex,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Fix-CrashDumps,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Optimize-ServiceStartup,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-Services,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-PnP,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-Schannel,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-Display,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-DCOM,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-Cert,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-KernelBoot124,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-AppErr1000,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-DotNet1026,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-NetProfm,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-7030,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-Power6008,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-KernelPower41,Historical only; no direct equivalent claimed
+event viewer fixer.txt,Hint-BugCheck1001,Historical only; no direct equivalent claimed

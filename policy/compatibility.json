@@ -1,0 +1,26 @@
+{
+  "Schema": 1,
+  "Release": "1.5.0-rc5",
+  "Host": {
+    "Architecture": [
+      "AMD64",
+      "ARM64",
+      "x86"
+    ],
+    "InstallationType": "Client",
+    "MinBuild": 10240,
+    "PowerShellLauncher": [
+      "5.1",
+      "7.x"
+    ],
+    "Worker": "native inbox Windows PowerShell 5.1"
+  },
+  "Qualification": "RC2 completed on one AMD64 Windows 11 host, preserved four prior scoped repairs, and prevented repeat of a failed MSI. RC5 has not been run on Windows. Native x86, ARM64, x64 and Windows 10/11 matrix pending.",
+  "Excluded": [
+    "Server",
+    "WinPE",
+    "Non-Windows",
+    "emulated/redirected PowerShell host"
+  ],
+  "Policy": "No automatic reboot, forced device enable, power or security reset. No universal component replacement."
+}

@@ -1,0 +1,91 @@
+$ErrorActionPreference='Stop'
+Import-Module "$PSScriptRoot/Common.psm1" -ErrorAction Stop
+# Presentation only: never feed incident grouping or evidence grades into the planner.
+function Get-TevaCheckGrade($Row){
+    if($Row.Id -in @('installer.inventory','appx.inventory','tasks.inventory','platform.winre','firewall.policy-read','dns.nrpt')){return 'QueryOrInventory'}
+    switch([string]$Row.Level){'Functional'{return 'ScopedFunction'} 'Runtime'{return 'Runtime'} 'Configuration'{return 'Configuration'} 'Simulation'{return 'Simulation'} default{return 'Observation'}}
+}
+function Get-TevaIncidentKey($Row){
+    if($Row.Id -match '^access\.(BFE|MpsSvc)\.[0-9]+$'){return 'firewall.effective-access'}
+    if($Row.Id -eq 'access.Dnscache.hosts'){return 'dns.hosts-access'}
+    if($Row.Module -eq 'Installer' -and $Row.Id -match '^installer\.(?!inventory$)([A-Za-z0-9_.-]+)$'){return 'service.'+$Matches[1]}
+    return [string]$Row.Id
+}
+function Get-TevaIncidentSummary($Rows){
+    $groups=@{}
+    foreach($r in @($Rows)){
+        if(-not $r -or $r.State -notin @('Fault','Blocked','Unknown')){continue}
+        $key=Get-TevaIncidentKey $r
+        if(-not $groups.ContainsKey($key)){$groups[$key]=@()}
+        $groups[$key]+=$r
+    }
+    foreach($key in @($groups.Keys|Sort-Object)){
+        $rows=@($groups[$key]);$classification='EvidenceIncomplete'
+        if($key -in @('firewall.effective-access','dns.hosts-access')){$classification='DiagnosticLimitation'}
+        elseif($key -eq 'service.MapsBroker' -and @($rows|Where-Object {$_.Data -and $_.Data.PSObject.Properties['RetirementCandidate'] -and $_.Data.RetirementCandidate}).Count){$classification='RetirementCandidate'}
+        elseif(@($rows|Where-Object State -eq 'Fault').Count){$classification='ConfirmedScopedFault'}
+        elseif(@($rows|Where-Object {$_.Module -eq 'Services' -and $_.Data -and $_.Data.Status -eq 'Stopped' -and $_.Data.Start -eq 2 -and $_.Reason -match 'codes? [1-9][0-9]*'}).Count){$classification='ConfirmedRuntimeFault'}
+        elseif(@($rows|Where-Object {$_.Module -eq 'Tasks' -and $_.Reason -match 'current target missing|Missing (?:program|task) executable|contains missing executable'}).Count){$classification='ConfirmedConfigurationDefect'}
+        elseif(@($rows|Where-Object State -eq 'Blocked').Count){$classification='BlockedAssessment'}
+        [pscustomobject]@{Id=$key;Classification=$classification;Observations=@($rows|Select-Object Id,Module,State,Level,Reason)}
+    }
+}
+function Get-TevaPassingChecks($Rows){
+    foreach($r in @($Rows|Where-Object State -eq 'Healthy')){[pscustomobject]@{Id=$r.Id;Grade=(Get-TevaCheckGrade $r)}}
+}
+function Get-TevaTaskCoverage($Rows){
+    $row=@($Rows|Where-Object Id -eq 'tasks.inventory'|Select-Object -First 1)
+    if($row.Count -and $row[0].Data -and $row[0].Data.Coverage -in @('Capped','CompleteWithinBound')){
+        return [pscustomobject]@{Status=$row[0].Data.Coverage;Enumerated=$row[0].Data.Enumerated;Limit=$row[0].Data.Limit}
+    }
+    [pscustomobject]@{Status='Unavailable';Enumerated=$null;Limit=$null}
+}
+function ConvertTo-TevaShareText([string[]]$Summary,$Report,$Events,$Comparison){
+    # Explicit field selection; no raw Data, full host snapshot, journal, tokens or event text.
+    'TEVA troubleshooting report - review before sharing'
+    'Experimental utility. Evidence is bounded; a passing check is not a whole-system health certificate.'
+    'Suggested AI prompt: Review this report, distinguish confirmed faults from historical events and evidence gaps, and suggest the safest verified next steps. Do not assume a repair is needed.'
+    ''
+    "Windows build $($Report.Host.Build).$($Report.Host.UBR); edition $($Report.Host.Edition); architecture $($Report.Host.Architecture); management $($Report.Host.Managed)"
+    $Summary
+    ''
+    'Final component observations (reason text may contain private contextual details):'
+    foreach($row in @($Report.Final|Sort-Object Module,Id)){
+        if($row){"$($row.Module) | $($row.Id) | $($row.State) | $($row.Level) | $($row.Reason)"}
+    }
+    ''
+    'Sampled event groups (no event messages; maximum 500 groups):'
+    "Coverage: $($Events.Status); sampled records: $($Events.Sampled); unexamined channels: $($Events.Unexamined)"
+    $groups=@($Events.Counts|Where-Object {$_}|Sort-Object Level,Channel,Provider,Id)
+    foreach($e in @($groups|Select-Object -First 500)){
+        "$($e.Channel) | $($e.Provider) | ID $($e.Id) | level $($e.Level) | sampled $($e.Count) | newest UTC $($e.NewestUtc)"
+    }
+    if($groups.Count -gt 500){"Omitted $($groups.Count-500) event groups from this export; private evidence remains available."}
+    if($Comparison){
+        ''
+        'Newer/reset/previously unsampled event candidates (maximum 100; not proof of cause):'
+        $changed=@($Comparison.Rows|Where-Object {$_.State -ne 'SameNewestSample'})
+        foreach($e in @($changed|Select-Object -First 100)){"$($e.Channel) | $($e.Provider) | ID $($e.Id) | $($e.State) | newest UTC $($e.NewestUtc)"}
+        if($changed.Count -gt 100){"Omitted $($changed.Count-100) comparison candidates."}
+    }
+    ''
+    'No data was submitted to any AI service by TEVA. Review and redact before sharing; include your actual symptoms and relevant context.'
+}
+function Write-TevaDesktopReport([string]$Desktop,[string]$RunId,[string[]]$Lines){
+    # Desktop is user-controlled, never trusted for execution. Create a unique text file only;
+    # no overwrite, no reopening or deletion of arbitrary user files, no privileged code here.
+    if($RunId -notmatch '^\d{8}-\d{6}-[a-f0-9]{8}$'){throw 'Invalid run identity for desktop export'}
+    if(-not $Desktop -or -not (Test-Path -LiteralPath $Desktop -PathType Container) -or -not (Test-TevaNormalPath $Desktop)){throw 'Desktop unavailable or redirected through a nonlocal/reparse path'}
+    $drive=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($Desktop))
+    if($drive.DriveType -ne [IO.DriveType]::Fixed){throw 'Desktop must be on a fixed local volume'}
+    foreach($folder in @('ProgramFiles','ProgramFilesX86','CommonApplicationData','Windows')){
+        $protected=[Environment]::GetFolderPath($folder)
+        if($protected -and ($Desktop.TrimEnd('\') -ieq $protected.TrimEnd('\') -or $Desktop.StartsWith($protected.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase))){throw 'Desktop overlaps protected application storage'}
+    }
+    $path=Join-Path $Desktop ("TEVA-Report-$RunId-"+[guid]::NewGuid().ToString('N').Substring(0,8)+'.txt')
+    $bytes=[Text.UTF8Encoding]::new($false).GetBytes(($Lines -join "`r`n")+"`r`n")
+    $stream=[IO.File]::Open($path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read)
+    try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+    return $path
+}
+Export-ModuleMember -Function Get-TevaIncidentSummary,Get-TevaPassingChecks,Get-TevaTaskCoverage,ConvertTo-TevaShareText,Write-TevaDesktopReport

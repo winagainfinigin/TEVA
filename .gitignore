@@ -1,0 +1,24 @@
+# Never commit machine state, raw diagnostics, or downloaded repair payloads.
+TEVA-State*/
+EventViewerFixerFramework-State*/
+runs/
+ledger/
+releases/
+*.log
+*.evtx
+*.msi
+*.msp
+*.cab
+*.zip
+*.bundle
+*.sha256
+*.provenance.json
+__pycache__/
+*.py[cod]
+*.tmp
+*.bak
+.vscode/
+.idea/
+.env
+.env.*
+TEVA-Report-*.txt

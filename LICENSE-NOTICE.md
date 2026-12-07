@@ -1,0 +1,3 @@
+# License status
+
+TEVA is distributed under the MIT License; see LICENSE for the complete license text. This project license does not transfer or replace licenses that apply to separately copied third-party code or materials. The baseline directory contains historical hashes and sanitized inventories; the original historical scripts, private reports and machine state are not included in the release. The supplied LICENSE names "TEVA contributors" as the copyright holder; confirm that designation and upstream license obligations before distribution. The project license is not an independent verification of contributor rights.

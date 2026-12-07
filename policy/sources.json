@@ -1,0 +1,59 @@
+{
+  "Schema": 1,
+  "Sources": [
+    {
+      "Id": "configured-wua",
+      "Method": "wu.retry",
+      "Ownership": "Exact previously failed update ID/revision",
+      "Trust": "Windows Update Agent configured service and built-in applicability/signature checks",
+      "Discovery": "Online exact search after cached qualification",
+      "Executable": true
+    },
+    {
+      "Id": "configured-defender",
+      "Method": "defender.update",
+      "Ownership": "Active Defender signatures",
+      "Trust": "Inbox Update-MpSignature and configured sources",
+      "Executable": true
+    },
+    {
+      "Id": "defender-allowed-mmpc",
+      "Method": "defender.fallback",
+      "Ownership": "Active Defender signatures",
+      "Trust": "Explicit fallback only when configured",
+      "Executable": true
+    },
+    {
+      "Id": "exact-original-msi",
+      "Method": "msi.exact-source",
+      "Ownership": "Registered product/service/component key path",
+      "Trust": "Exact registered product/package/version/template, signed publisher, staged hash and embedded media",
+      "Discovery": "Registered local source or explicit directory",
+      "Executable": true
+    },
+    {
+      "Id": "registered-msi-https",
+      "Method": "msi.online-source",
+      "Ownership": "Exact installed per-machine service/MSI identity",
+      "Trust": "Microsoft signature, exact package metadata, staged hash, restricted HTTPS hosts/no redirect",
+      "Discovery": "Registered machine MSI source list only",
+      "Executable": true
+    },
+    {
+      "Id": "configured-wua-driver",
+      "Method": "driver.online",
+      "Ownership": "Unique present code-28 peripheral, exact hardware ID",
+      "Trust": "Configured WUA applicability and built-in trust",
+      "Discovery": "Cached then online WUA",
+      "Executable": true
+    },
+    {
+      "Id": "cached-wua-driver",
+      "Method": "driver.cached",
+      "Ownership": "Unique present code-28 peripheral, exact hardware ID",
+      "Trust": "Configured WUA applicability and built-in trust",
+      "Discovery": "Cached downloaded offer",
+      "Executable": true
+    }
+  ]
+}

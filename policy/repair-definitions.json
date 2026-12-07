@@ -1,0 +1,210 @@
+{
+  "Schema": 1,
+  "Methods": [
+    {
+      "Id": "service.start",
+      "Module": "Services",
+      "Risk": "runtime",
+      "Online": false,
+      "Deep": false,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "folder.create",
+      "Module": "KnownFolders",
+      "Risk": "additive",
+      "Online": false,
+      "Deep": false,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "msi.exact-source",
+      "Module": "Installer",
+      "Risk": "nontransactional",
+      "Online": false,
+      "Deep": true,
+      "Requires": [],
+      "Version": 2
+    },
+    {
+      "Id": "defender.update",
+      "Module": "Defender",
+      "Risk": "signature-update",
+      "Online": true,
+      "Deep": false,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "defender.fallback",
+      "Module": "Defender",
+      "Risk": "signature-update",
+      "Online": true,
+      "Deep": false,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "dns.flush",
+      "Module": "DNS",
+      "Risk": "cache",
+      "Online": true,
+      "Deep": false,
+      "Requires": [
+        "service.Dnscache"
+      ],
+      "Version": 1
+    },
+    {
+      "Id": "counters.rebuild",
+      "Module": "Counters",
+      "Risk": "nontransactional",
+      "Online": false,
+      "Deep": true,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "wmi.resync",
+      "Module": "WMI",
+      "Risk": "registration",
+      "Online": false,
+      "Deep": false,
+      "Requires": [
+        "service.Winmgmt",
+        "counters.base"
+      ],
+      "Version": 1
+    },
+    {
+      "Id": "appx.register",
+      "Module": "AppxStore",
+      "Risk": "registration",
+      "Online": false,
+      "Deep": false,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "wu.retry",
+      "Module": "WindowsUpdate",
+      "Risk": "nontransactional",
+      "Online": true,
+      "Deep": true,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "appx.family",
+      "Module": "AppxStore",
+      "Risk": "registration",
+      "Online": false,
+      "Deep": false,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "storage.online-scan",
+      "Module": "Storage",
+      "Risk": "online-filesystem-repair",
+      "Online": false,
+      "Deep": true,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "maps.manual",
+      "Module": "Services",
+      "Risk": "explicit-mitigation",
+      "Online": false,
+      "Deep": false,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "msi.online-source",
+      "Module": "Installer",
+      "Risk": "nontransactional",
+      "Online": true,
+      "Deep": true,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "driver.cached",
+      "Module": "Drivers",
+      "Risk": "nontransactional",
+      "Online": false,
+      "Deep": true,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "driver.online",
+      "Module": "Drivers",
+      "Risk": "nontransactional",
+      "Online": true,
+      "Deep": true,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "wmi.salvage",
+      "Module": "WMI",
+      "Risk": "nontransactional",
+      "Online": false,
+      "Deep": true,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "search.reset",
+      "Module": "Search",
+      "Risk": "nontransactional",
+      "Online": false,
+      "Deep": true,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "dns.hosts-refresh",
+      "Module": "DNS",
+      "Risk": "cache",
+      "Online": false,
+      "Deep": false,
+      "Requires": [
+        "service.Dnscache"
+      ],
+      "Version": 1
+    },
+    {
+      "Id": "service.dependency-start",
+      "Module": "Services",
+      "Risk": "runtime",
+      "Online": false,
+      "Deep": false,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "wu.datastore-rebuild",
+      "Module": "WindowsUpdate",
+      "Risk": "nontransactional",
+      "Online": true,
+      "Deep": true,
+      "Requires": [],
+      "Version": 1
+    },
+    {
+      "Id": "task.msi-restore",
+      "Module": "Tasks",
+      "Risk": "nontransactional",
+      "Online": false,
+      "Deep": true,
+      "Requires": [],
+      "Version": 1
+    }
+  ]
+}
