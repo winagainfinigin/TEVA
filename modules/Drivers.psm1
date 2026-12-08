@@ -31,7 +31,7 @@ function Get-DriverCandidates($Context,$All){
             if($online){$found=@(foreach($u in $online.Updates){if(Test-DriverOffer $u $d $All){$u}});$method='driver.online'}
         }
         if($found.Count -ne 1){New-TevaObservation $id 'Blocked' "Code 28; unique exact hardware-ID driver offer not established (eligible offers $($found.Count)); cached/online catalog may be unavailable";continue}
-        $u=$found[0];$data=[pscustomobject]@{UpdateId=[string]$u.Identity.UpdateID;Revision=[int]$u.Identity.RevisionNumber;HardwareHash=(Get-TevaHash ([string]$u.DriverHardwareID));Class=[string]$u.DriverClass}
+        $u=$found[0];$data=[pscustomobject]@{UpdateId=[string]$u.Identity.UpdateID;Revision=[int]$u.Identity.RevisionNumber;HardwareHash=(Get-TevaHash ([string]$u.DriverHardwareID));Class=[string]$u.DriverClass;DeviceIdentity=(Get-TevaHash ([string]$d.PNPDeviceID))}
         if($data.UpdateId -notmatch '^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$' -or $data.Revision -lt 1){New-TevaObservation $id 'Blocked' 'Invalid driver update identity';continue}
         New-TevaObservation $id 'Fault' 'Present code-28 peripheral has one exact hardware-ID driver offer; no other present device matches; WUA applicability and trust apply' "$($data.UpdateId)|$($data.Revision)|$($data.HardwareHash)|$($data.Class)" @($method) 'Configuration' $data
     }
@@ -42,7 +42,7 @@ function Get-TevaObservation($Context){
     if(-not $missing.Count){New-TevaObservation 'driver.missing' 'Healthy' 'No present code-28 device found; not a test of all driver functionality' '' @() 'Configuration'}
     foreach($d in @($all|Where-Object ConfigManagerErrorCode -eq 0)){
         $id='driver.'+(Get-TevaHash ([string]$d.PNPDeviceID)).Substring(0,24)
-        if($Context.PSObject.Properties['VerifyDrivers'] -and $id -in @($Context.VerifyDrivers)){New-TevaObservation $id 'Healthy' 'Same present device has PnP problem code zero; functional use not tested' '' @() 'Configuration'}
+        if($Context.PSObject.Properties['VerifyDrivers'] -and $id -in @($Context.VerifyDrivers)){New-TevaObservation $id 'Healthy' 'Same present device has PnP problem code zero; functional use not tested' '' @() 'Configuration' @{DeviceIdentity=(Get-TevaHash ([string]$d.PNPDeviceID))}}
     }
     if((-not (Test-TevaOperationPolicy $Context.Host 'Drivers'))){
         foreach($d in $missing){New-TevaObservation ('driver.'+(Get-TevaHash ([string]$d.PNPDeviceID)).Substring(0,24)) 'Blocked' 'Code 28; device-install management not cleared'};return

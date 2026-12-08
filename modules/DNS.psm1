@@ -31,8 +31,8 @@ function Get-HostsCacheObservation {
             if($answers.Count -ne 1 -or $answers[0] -ne $expected[0]){$mismatch+=Get-TevaHash "$name|$($expected[0])|$($answers -join ',')"}
         }
         if((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $before.Hash){return (New-TevaObservation $id 'Unknown' 'Hosts content changed during check; no cache repair')}
-        if($mismatch.Count){return (New-TevaObservation $id 'Fault' 'Cache-only DNS answers conflict with explicit unambiguous IPv4 hosts mapping; refresh cache without changing file' ($before.Hash+'|'+($mismatch -join '|')) @('dns.hosts-refresh') 'Functional')}
-        if($tested -gt 0 -and $unknown -eq 0){return (New-TevaObservation $id 'Healthy' "Cache-only answers matched $tested explicit IPv4 hosts mappings; service file reread not established" '' @() 'Functional')}
+        if($mismatch.Count){return (New-TevaObservation $id 'Fault' 'Cache-only DNS answers conflict with explicit unambiguous IPv4 hosts mapping; refresh cache without changing file' ($before.Hash+'|'+($mismatch -join '|')) @('dns.hosts-refresh') 'Functional' @{ResolverIdentity=$before.Hash})}
+        if($tested -gt 0 -and $unknown -eq 0){return (New-TevaObservation $id 'Healthy' "Cache-only answers matched $tested explicit IPv4 hosts mappings; service file reread not established" '' @() 'Functional' @{ResolverIdentity=$before.Hash})}
         if($tested -eq 0){return (New-TevaObservation $id 'Preserved' 'No unambiguous non-localhost IPv4 hosts mapping to test')}
         return (New-TevaObservation $id 'Unknown' 'Cache-only query did not return all configured entries; actual service read not established')
     }catch{return (New-TevaObservation $id 'Unknown' ('Hosts-cache functional probe failed: '+$_.Exception.HResult))}
@@ -44,11 +44,12 @@ function Get-TevaObservation($Context) {
     if ($Context.Options.Offline -or -not $Context.Options.DnsTestName) {New-TevaObservation 'dns.resolution' 'Unknown' 'No authorized DNS test name or offline mode';return}
     $name=[string]$Context.Options.DnsTestName
     $servers=@(Get-DnsClientServerAddress -AddressFamily IPv4 | Where-Object {$_.ServerAddresses.Count -gt 0 -and (Get-NetAdapter -InterfaceIndex $_.InterfaceIndex -ErrorAction SilentlyContinue).Status -eq 'Up'} | ForEach-Object ServerAddresses | Sort-Object -Unique)
-    try {$answer=@(Resolve-DnsName -Name $name -Type A -DnsOnly -QuickTimeout -ErrorAction Stop | Where-Object IPAddress);if($answer.Count){New-TevaObservation 'dns.resolution' 'Healthy' 'Configured DNS resolution returned an address' '' @() 'Functional';return}}catch{}
+    $resolverIdentity=Get-TevaHash ($name+'|'+($servers -join '|'))
+    try {$answer=@(Resolve-DnsName -Name $name -Type A -DnsOnly -QuickTimeout -ErrorAction Stop | Where-Object IPAddress);if($answer.Count){New-TevaObservation 'dns.resolution' 'Healthy' 'Configured DNS resolution returned an address' '' @() 'Functional' @{ResolverIdentity=$resolverIdentity};return}}catch{}
     # Do not bypass split-DNS or test arbitrary public resolvers. A cached failure alone is insufficient.
     if ($servers.Count -ne 1 -or @(Get-DnsClientNrptPolicy -Effective).Count) {New-TevaObservation 'dns.resolution' 'Unknown' 'Default query failed; multiple resolvers or NRPT prevents isolated cache attribution';return}
     try {$direct=@(Resolve-DnsName -Name $name -Server $servers[0] -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop|Where-Object IPAddress)}catch{$direct=@()}
-    if ($direct.Count) {New-TevaObservation 'dns.resolution' 'Fault' 'Default query failed while configured resolver answered; one cache refresh justified' "$name|$($servers[0])" @('dns.flush') 'Functional';return}
+    if ($direct.Count) {New-TevaObservation 'dns.resolution' 'Fault' 'Default query failed while configured resolver answered; one cache refresh justified' "$name|$($servers[0])" @('dns.flush') 'Functional' @{ResolverIdentity=$resolverIdentity};return}
     New-TevaObservation 'dns.resolution' 'Unknown' 'Both configured DNS paths failed; no cache reset'
 }
 function Invoke-TevaAction($Context,$Observation,[string]$Method) {

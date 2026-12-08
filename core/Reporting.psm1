@@ -40,7 +40,29 @@ function Get-TevaTaskCoverage($Rows){
     }
     [pscustomobject]@{Status='Unavailable';Enumerated=$null;Limit=$null}
 }
-function ConvertTo-TevaShareText([string[]]$Summary,$Report,$Events,$Comparison){
+function Get-TevaPendingText($Pending){
+    foreach($p in @($Pending|Where-Object {$_}|Sort-Object Issue,Method,State)){
+        "Pending attempt: $($p.Issue) / $($p.Method): $($p.State) - $($p.Reason)"
+    }
+}
+function Protect-TevaShareText([string[]]$Lines,[string[]]$PrivateValues=@()){
+    # Deterministic best-effort redaction, not a secret detector. Preserve error codes and package identities.
+    $values=@($PrivateValues|Where-Object {$_ -and $_.Length -ge 3}|Sort-Object -Unique|Sort-Object @{Expression={$_.Length};Descending=$true},@{Expression={$_}})
+    foreach($line in $Lines){
+        $s=[string]$line
+        $s=[regex]::Replace($s,'(?i)\b[A-Z]:\\[^\r\n|;"<>]+','[LOCAL-PATH]')
+        $s=[regex]::Replace($s,'(?i)\\\\[^\s\\|;"<>]+\\[^\r\n|;"<>]+','[UNC-PATH]')
+        $s=[regex]::Replace($s,'(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b','[EMAIL]')
+        $s=[regex]::Replace($s,'(?i)\bS-1-5-21(?:-\d+){3,4}\b','[USER-SID]')
+        $s=[regex]::Replace($s,'(?i)\b(?:password|passwd|pwd|token|secret|api[_-]?key|authorization)\s*[:=]\s*[^\r\n|;]+','[CREDENTIAL]')
+        $s=[regex]::Replace($s,'(?i)\b(?:ip(?:v[46])?\s*(?:address)?|server|resolver)\s*[:=]\s*(?:[0-9a-f:.]+)','[NETWORK-ADDRESS]')
+        $s=[regex]::Replace($s,'(?i)(?<![A-Za-z0-9:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![A-Za-z0-9:])',[Text.RegularExpressions.MatchEvaluator]{param($m) $ip=$null;if([Net.IPAddress]::TryParse($m.Value,[ref]$ip) -and $ip.AddressFamily -eq [Net.Sockets.AddressFamily]::InterNetworkV6){return '[IPV6]'};return $m.Value})
+        $s=[regex]::Replace($s,'(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)(?![\d.])','[IP-OR-VERSION]')
+        foreach($value in $values){$s=[regex]::Replace($s,('(?i)(?<![A-Za-z0-9])'+[regex]::Escape($value)+'(?![A-Za-z0-9])'),'[REDACTED]')}
+        $s
+    }
+}
+function Get-TevaShareLines([string[]]$Summary,$Report,$Events,$Comparison){
     # Explicit field selection; no raw Data, full host snapshot, journal, tokens or event text.
     'TEVA troubleshooting report - review before sharing'
     'Experimental utility. Evidence is bounded; a passing check is not a whole-system health certificate.'
@@ -50,6 +72,7 @@ function ConvertTo-TevaShareText([string[]]$Summary,$Report,$Events,$Comparison)
     ''
     "Windows build $($Report.Host.Build).$($Report.Host.UBR); edition $($Report.Host.Edition); architecture $($Report.Host.Architecture); management $($Report.Host.Managed)"
     $Summary
+    if($Report.PSObject.Properties['Pending']){foreach($line in @(Get-TevaPendingText $Report.Pending)){if($line -notin $Summary){$line}}}
     ''
     'Final component observations (reason text may contain private contextual details):'
     foreach($row in @($Report.Final|Sort-Object Module,Id)){
@@ -73,6 +96,13 @@ function ConvertTo-TevaShareText([string[]]$Summary,$Report,$Events,$Comparison)
     ''
     'No data was submitted to any AI service by TEVA. Upload is optional. After an appropriate change, run TEVA again and compare the new reviewed report with the previous one; verify the original symptom independently.'
 }
+function ConvertTo-TevaShareText([string[]]$Summary,$Report,$Events,$Comparison,[switch]$NoRedaction,[string[]]$PrivateValues=@()){
+    $lines=@(Get-TevaShareLines $Summary $Report $Events $Comparison)
+    if($NoRedaction){'WARNING: Automatic report redaction disabled. Review carefully before sharing.';$lines;return}
+    'Automatic best-effort redaction applied. Review and redact remaining private information before sharing.'
+    $keys=@();if($Report.PSObject.Properties['Pending']){$keys+=@($Report.Pending|ForEach-Object Key)};if($Report.PSObject.Properties['Attempts']){$keys+=@($Report.Attempts|ForEach-Object Key)}
+    Protect-TevaShareText $lines (@($PrivateValues)+@($Report.Host.Machine,$Report.Host.User,$env:COMPUTERNAME,$env:USERNAME,$env:USERDOMAIN,$env:USERPROFILE)+$keys)
+}
 function Write-TevaDesktopReport([string]$Desktop,[string]$RunId,[string[]]$Lines){
     # Desktop is user-controlled, never trusted for execution. Create a unique text file only;
     # no overwrite, no reopening or deletion of arbitrary user files, no privileged code here.
@@ -90,4 +120,4 @@ function Write-TevaDesktopReport([string]$Desktop,[string]$RunId,[string[]]$Line
     try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
     return $path
 }
-Export-ModuleMember -Function Get-TevaIncidentSummary,Get-TevaPassingChecks,Get-TevaTaskCoverage,ConvertTo-TevaShareText,Write-TevaDesktopReport
+Export-ModuleMember -Function Get-TevaIncidentSummary,Get-TevaPassingChecks,Get-TevaTaskCoverage,ConvertTo-TevaShareText,Get-TevaPendingText,Protect-TevaShareText,Write-TevaDesktopReport

@@ -136,3 +136,5 @@ See EVENT-RESEARCH.md for official event definition/severity/identity/query cont
 - https://docs.github.com/en/actions/reference/security/secure-use - pin actions, minimize token permissions, avoid untrusted privileged workflows.
 - https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository - no license is not an open-source license.
 - https://github.com/winagainfinigin/Lattice-Vale/tree/0d6d2f894143e225c15033871c42c80720a0888f - README, architecture, testing, release and validate/release workflows inspected read-only; structure only, no product logic copied.
+
+The exact-source method also accepts an authenticated original acquired through the approved Microsoft WinGet catalog or registered official HTTPS route when the existing discovery gates authorize it. Acquisition route does not relax exact package, signature, embedded media or ownership validation.

@@ -1,6 +1,6 @@
 {
   "Schema": 1,
-  "Release": "1.5.0-rc5",
+  "Release": "1.5.0-rc6",
   "Host": {
     "Architecture": [
       "AMD64",
@@ -15,7 +15,7 @@
     ],
     "Worker": "native inbox Windows PowerShell 5.1"
   },
-  "Qualification": "RC2 completed on one AMD64 Windows 11 host, preserved four prior scoped repairs, and prevented repeat of a failed MSI. RC5 has not been run on Windows. Native x86, ARM64, x64 and Windows 10/11 matrix pending.",
+  "Qualification": "RC6 native parser, fixtures and live client qualification pending. Prior RC5 hosted fixtures do not qualify RC6.",
   "Excluded": [
     "Server",
     "WinPE",

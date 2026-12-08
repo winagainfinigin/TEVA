@@ -49,7 +49,7 @@ jobs:
           Write-Host "Running fixtures using $exe"
           & $exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode VerifyRelease
           if ($LASTEXITCODE -ne 0) { throw 'Release integrity check failed' }
-          foreach ($name in @('Run-Tests','Run-StateAndEvent-QC','Run-Review-QC','Run-Approved-QC','Run-TEVA-QC','Run-RC2-QC','Run-RC3-QC','Run-RC4-QC','Run-RC5-QC')) {
+          foreach ($name in @('Run-Tests','Run-StateAndEvent-QC','Run-Review-QC','Run-Approved-QC','Run-TEVA-QC','Run-RC2-QC','Run-RC3-QC','Run-RC4-QC','Run-RC5-QC','Run-RC6-QC')) {
             & $exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path 'tests' ($name+'.ps1'))
             if ($LASTEXITCODE -ne 0) { throw "Fixture failed: $name" }
           }

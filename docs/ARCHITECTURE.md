@@ -1,6 +1,6 @@
 # Architecture
 
-Reference: LatticeVale main commit `0d6d2f894143e225c15033871c42c80720a0888f` (14.7.0 Hotfix; retrieved through read-only GitHub connector). The design uses canonical state, preservation-first reconciliation, isolated stages, explicit ownership and verified release identity. No LatticeVale files or repository state were modified or copied into the runtime.
+The design uses canonical state, preservation-first reconciliation, isolated stages, explicit ownership and verified release identity.
 
 ## Runtime flow
 
@@ -25,10 +25,12 @@ TEVA 1.5.0-rc1 imports a report-only history comparator; sampled event metadata 
 
 The launcher uses the Windows CommonApplicationData known folder and validates ancestor security and local fixed NTFS storage before creating an explicitly protected root. Previous Program Files state is read only; selected history and the exact terminal ledger are copied to a private staging root and published only after verification. Old source is retained; old release use is prohibited and detected on subsequent launch by its journal/lease stamp where possible. See RECOVERY.md for fail-closed limits. Completed runs write one Desktop text export (unless disabled or unavailable); the export is report-only and never consumed as runtime input. The recommended user follow-up is to review/redact the Desktop TXT file, upload it to a favorite AI assistant and request a prioritized plan for fixing remaining confirmed faults. This is optional, external to the runtime and does not authorize or dispatch repairs. See [README](../README.md#reports-and-optional-ai-assisted-troubleshooting) for the complete workflow.
 
-## RC2
+## Reporting and retention
 
 Reporting.psm1 builds incident and passing-check views after convergence. These views never control eligibility or modify journal identities. The last mutation-free full pass is the final audit; a full snapshot still follows a final pass that dispatched a mutation. Retention.psm1 is bounded and opt-in for empty old worker directories only.
 
-## RC4 authorization and coverage
+## Authorization and coverage
 
 The launcher resolves the explicit mode before state initialization. Default Diagnostics forbids ordinary repair; standard active modes do not authorize deep methods unless explicitly requested. The existing planner and independent worker enforce the derived flags. Recovery rollback requires an explicit matching journal key. Task enumeration reaching its existing bound reports Unknown with coverage metadata rather than a passing inventory; it does not authorize repair.
+
+RC6: the planner records every applicable blocker and chooses a fixed precedence. Worker dependencies are rechecked under the existing mutation lock. A keyed conflict review in Recovery mode appends an immutable annotation only after historical and current identity checks. See RECOVERY.md.

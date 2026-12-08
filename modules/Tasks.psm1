@@ -59,7 +59,7 @@ function Get-TevaObservation($Context){
                 $v=$verify[-1].Data;$path=$targets[0].Path
                 if($v -and (Get-TevaHash $path.ToLowerInvariant()) -eq $v.TargetHash -and (Test-TaskMsiTevaProgramFileTarget $path) -and (Test-TevaNormalPath $path)){
                     $sig=Get-AuthenticodeSignature -LiteralPath $path
-                    if($sig.Status -eq 'Valid' -and (($v.Microsoft -and (Test-TevaMicrosoftFile $path)) -or (-not $v.Microsoft -and $sig.SignerCertificate.Thumbprint -eq $v.Thumbprint))){New-TevaObservation $id 'Healthy' 'Exact task action target present and authenticated; task runtime not tested' $v.TargetHash @() 'Configuration';continue}
+                    if($sig.Status -eq 'Valid' -and (($v.Microsoft -and (Test-TevaMicrosoftFile $path)) -or (-not $v.Microsoft -and $sig.SignerCertificate.Thumbprint -eq $v.Thumbprint))){New-TevaObservation $id 'Healthy' 'Exact task action target present and authenticated; task runtime not tested' $v.TargetHash @() 'Configuration' @{TargetHash=$v.TargetHash;TaskPathHash=(Get-TevaHash (([string]$task.Path).ToLowerInvariant()));LastResult=$lastCode.Hex};continue}
                 }
                 New-TevaObservation $id 'Unknown' 'Target exists but same restored target/signer not verified';continue
             }
@@ -80,7 +80,7 @@ function Get-TevaObservation($Context){
                 $c=Get-TaskMsiTevaMissingMsiCandidate $Context $path
                 if(-not $c){New-TevaObservation $id 'Blocked' 'Missing task executable; unique exact installed MSI file-component ownership not established';continue}
                 if(-not $c.Path -or -not (Test-TevaOperationPolicy $Context.Host 'Installer')){New-TevaObservation $id 'Blocked' ('Missing task executable; exact owner found; '+$c.Reason);continue}
-                $data=[pscustomobject]@{TargetHash=(Get-TevaHash $path.ToLowerInvariant());Product=$c.Owner.Id.Product;Package=$c.Owner.Id.Package;Version=$c.Owner.Id.Version;Microsoft=$c.Owner.Microsoft;Thumbprint=$c.Owner.Thumbprint;Hash=$c.Hash;Condition=$c.Condition}
+                $data=[pscustomobject]@{TargetHash=(Get-TevaHash $path.ToLowerInvariant());Product=$c.Owner.Id.Product;Package=$c.Owner.Id.Package;Version=$c.Owner.Id.Version;Microsoft=$c.Owner.Microsoft;Thumbprint=$c.Owner.Thumbprint;Hash=$c.Hash;Condition=$c.Condition;TaskPathHash=(Get-TevaHash (([string]$task.Path).ToLowerInvariant()));LastResult=$lastCode.Hex}
                 New-TevaObservation $id 'Fault' 'Missing task executable; unique MSI key-path owner and authenticated original payload established' $c.Fingerprint @('task.msi-restore') 'Configuration' $data;continue
             }
             if($states -contains 'Missing'){New-TevaObservation $id 'Blocked' 'Multi-action task contains missing executable; automatic ownership recovery not qualified'}

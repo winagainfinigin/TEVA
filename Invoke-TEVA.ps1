@@ -3,8 +3,9 @@
 param(
     [ValidateSet('Repair','DeepRepair','TargetedRepair','Diagnostics','Verify','Resume','Recovery','VerifyRelease')][string]$Mode='Diagnostics',
     [ValidateSet('Services','EventLog','KnownFolders','Installer','Defender','DNS','Counters','WMI','AppxStore','WindowsUpdate','Firewall','Search','Tasks','Storage','Platform','Drivers')][string[]]$Target=@(),
-    [switch]$NoDesktopReport,[switch]$Offline,[switch]$RefreshPackageDiscovery,[switch]$KeepPrivateMsiLog,[switch]$PruneInactiveWorkerTemps,[switch]$Conservative,[switch]$SkipEventHistory,[switch]$AuthorizeDeepRepairs,[switch]$AllowRetiredMapsMitigation,[switch]$AllowSearchCatalogReset,
+    [switch]$NoDesktopReport,[switch]$NoReportRedaction,[switch]$Offline,[switch]$RefreshPackageDiscovery,[switch]$KeepPrivateMsiLog,[switch]$PruneInactiveWorkerTemps,[switch]$Conservative,[switch]$SkipEventHistory,[switch]$AuthorizeDeepRepairs,[switch]$AllowRetiredMapsMitigation,[switch]$AllowSearchCatalogReset,
     [ValidatePattern('^[a-f0-9]{64}$')][string]$UndoMapsAttempt='',
+    [ValidatePattern('^[a-f0-9]{64}$')][string]$ResolveConflictAttempt='',
     [ValidatePattern('^[A-Za-z0-9.-]{1,100}$')][string]$AppxPackageName='',
     [string]$MsiSourceDirectory='',
     [ValidatePattern('^[A-Za-z0-9.-]{1,253}$')][string]$DnsTestName='www.microsoft.com',
@@ -244,7 +245,7 @@ function Read-Manifest([string]$Root){
         if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ine $h){throw "Hash mismatch: $rel"}
         $map[$rel]=$h
     }
-    foreach($required in @('Invoke-TEVA.ps1','core/Engine.psm1','core/Worker.ps1','core/Common.psm1','core/Planner.psm1','core/Evidence.psm1','core/History.psm1','core/Reporting.psm1','core/Retention.psm1','core/Guidance.psm1','policy/modules.json','policy/repair-definitions.json')){if(-not $map.ContainsKey($required)){throw "Required manifest entry absent: $required"}}
+    foreach($required in @('Invoke-TEVA.ps1','core/Engine.psm1','core/Worker.ps1','core/Common.psm1','core/Planner.psm1','core/Evidence.psm1','core/History.psm1','core/Reporting.psm1','core/Retention.psm1','core/Guidance.psm1','core/Recovery.psm1','policy/modules.json','policy/repair-definitions.json')){if(-not $map.ContainsKey($required)){throw "Required manifest entry absent: $required"}}
     [pscustomobject]@{Hash=$hash;Files=$map}
 }
 $priorModulePath=$env:PSModulePath
@@ -253,6 +254,7 @@ if($env:OS -eq 'Windows_NT'){$env:PSModulePath=(Join-Path $PSHOME 'Modules')+';'
 if($env:OS -ne 'Windows_NT'){throw 'Windows client required'}
 if($env:PROCESSOR_ARCHITEW6432){throw 'Use the native OS architecture PowerShell (Sysnative on WOW64); redirected system paths are not safe for repairs'}
 $authorization=Resolve-TevaRunAuthorization $Mode ([bool]$Conservative) ([bool]$AuthorizeDeepRepairs) $UndoMapsAttempt
+if($ResolveConflictAttempt -and ($Mode -ne 'Recovery' -or $UndoMapsAttempt)){throw 'ResolveConflictAttempt requires Recovery mode, without UndoMapsAttempt'}
 if($Mode -eq 'TargetedRepair' -and -not $Target.Count){throw 'TargetedRepair requires -Target'}
 Write-Host 'TEVA: checking release integrity...'
 $manifest=Read-Manifest $PSScriptRoot
@@ -321,7 +323,7 @@ try{
     }
     # No unmanifested module is staged. Runtime does not execute from the download folder.
     Import-Module (Join-Path $stage 'core/Engine.psm1') -Force -ErrorAction Stop
-    $opts=[pscustomobject]@{Mode=$Mode;Target=@($Target);NoDesktopReport=[bool]$NoDesktopReport;Offline=[bool]$Offline;RefreshPackageDiscovery=[bool]$RefreshPackageDiscovery;KeepPrivateMsiLog=[bool]$KeepPrivateMsiLog;PruneInactiveWorkerTemps=[bool]$PruneInactiveWorkerTemps;SkipEventHistory=[bool]$SkipEventHistory;Deep=$authorization.Deep;ReadOnly=$authorization.ReadOnly;Reconcile=$authorization.Reconcile;AllowRetiredMapsMitigation=[bool]$AllowRetiredMapsMitigation;AllowSearchCatalogReset=[bool]$AllowSearchCatalogReset;UndoMapsAttempt=$UndoMapsAttempt;AppxPackageName=$AppxPackageName;MsiSourceDirectory=$MsiSourceDirectory;DnsTestName=$DnsTestName;MaxPasses=$MaxPasses;MaxActions=$MaxActions}
+    $opts=[pscustomobject]@{Mode=$Mode;Target=@($Target);NoDesktopReport=[bool]$NoDesktopReport;NoReportRedaction=[bool]$NoReportRedaction;ResolveConflictAttempt=$ResolveConflictAttempt;Offline=[bool]$Offline;RefreshPackageDiscovery=[bool]$RefreshPackageDiscovery;KeepPrivateMsiLog=[bool]$KeepPrivateMsiLog;PruneInactiveWorkerTemps=[bool]$PruneInactiveWorkerTemps;SkipEventHistory=[bool]$SkipEventHistory;Deep=$authorization.Deep;ReadOnly=$authorization.ReadOnly;Reconcile=($authorization.Reconcile -and -not $ResolveConflictAttempt);AllowRetiredMapsMitigation=[bool]$AllowRetiredMapsMitigation;AllowSearchCatalogReset=[bool]$AllowSearchCatalogReset;UndoMapsAttempt=$UndoMapsAttempt;AppxPackageName=$AppxPackageName;MsiSourceDirectory=$MsiSourceDirectory;DnsTestName=$DnsTestName;MaxPasses=$MaxPasses;MaxActions=$MaxActions}
     Invoke-TevaFramework $opts $root $manifest.Hash $lease | Out-Null
 }finally{
     if($lock){$lock.Dispose()}

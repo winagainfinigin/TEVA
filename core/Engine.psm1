@@ -5,6 +5,7 @@ Import-Module "$PSScriptRoot/History.psm1" -ErrorAction Stop
 Import-Module "$PSScriptRoot/Reporting.psm1" -ErrorAction Stop
 Import-Module "$PSScriptRoot/Retention.psm1" -ErrorAction Stop
 Import-Module "$PSScriptRoot/Guidance.psm1" -ErrorAction Stop
+Import-Module "$PSScriptRoot/Recovery.psm1" -ErrorAction Stop
 function Invoke-TevaWorker($Context,[string]$Operation,[string]$Module='',[int]$Timeout=60,$Observation=$null,[string]$Method=''){
     Write-Host ('[{0:HH:mm:ss}] {1} {2} {3}' -f (Get-Date),$Operation,$Module,$Method)
     $timer=[Diagnostics.Stopwatch]::StartNew()
@@ -18,11 +19,11 @@ function Invoke-TevaWorker($Context,[string]$Operation,[string]$Module='',[int]$
         # for review; a timed-out probe can still have living descendants.
         $privateTemp=Join-Path $Context.RunDirectory ($id+'.temp');New-TevaRuntimeDirectory $privateTemp
         $exe=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-        $r=Invoke-TevaProcess $exe @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',"$PSScriptRoot/Worker.ps1",'-RequestPath',$request,'-ResponsePath',$response) -TimeoutSeconds $Timeout -Mutation:($Operation -in @('Repair','Rollback')) -WorkingDirectory $Context.RunDirectory -PrivateTempDirectory $privateTemp -Lifecycle $life
+        $r=Invoke-TevaProcess $exe @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',"$PSScriptRoot/Worker.ps1",'-RequestPath',$request,'-ResponsePath',$response) -TimeoutSeconds $Timeout -Mutation:($Operation -in @('Repair','Rollback','ConflictReview')) -WorkingDirectory $Context.RunDirectory -PrivateTempDirectory $privateTemp -Lifecycle $life
         if($r.Timeout){return [pscustomobject]@{Ok=$false;Reason='ProbeTimeout';Value=$null}}
         if(-not (Test-Path -LiteralPath $response -PathType Leaf)){return [pscustomobject]@{Ok=$false;Reason="WorkerNoResponse:$($r.Code)";Value=$null}}
         $v=Read-TevaJson $response
-        if(-not $v.Ok -or $r.Code -ne 0){$reason="WorkerFailure:$($r.Code)";if(-not $v.Ok){$reason+="/$($v.ErrorCode)/$($v.Category)"};return [pscustomobject]@{Ok=$false;Reason=$reason;Value=$null}}
+        if(-not $v.Ok -or $r.Code -ne 0){$reason="WorkerFailure:$($r.Code)";if(-not $v.Ok){$reason+="/$($v.ErrorCode)/$($v.Category)";if($v.Stage -in @('Bootstrap','Request','Lease','Host','Events','Module','Probe','Investigate','Authorization','Dependencies','Precondition','Mutation','RollbackHost','Rollback','Response','ConflictReview')){$reason+="/$($v.Stage)"}};return [pscustomobject]@{Ok=$false;Reason=$reason;Value=$null}}
         return [pscustomobject]@{Ok=$true;Reason='Completed';Value=$v.Value}
     }catch{return [pscustomobject]@{Ok=$false;Reason='WorkerTransportError';Value=$null}}
     finally{
@@ -71,17 +72,44 @@ function Read-TevaLedger([string]$Directory,[string]$Machine){
         if($e.Schema -ne 1 -or $e.Key -ne $f.BaseName -or $e.Machine -ne $Machine -or $e.State -notin @('Pending','Interrupted','RebootPending','VerificationUnknown','Verified','ObservedHealthy','Mitigated','RolledBack','RollbackPending','RollbackConflict','Failed','Skipped')){throw 'Journal identity or schema mismatch'}
         $ledger[$e.Key]=$e
     }
+    foreach($f in @(Get-ChildItem -LiteralPath $Directory -File -Force -ErrorAction Stop|Where-Object Extension -ieq '.resolution')){
+        if($f.BaseName -notmatch '^[a-f0-9]{64}$' -or $f.Attributes -band [IO.FileAttributes]::ReparsePoint -or -not $ledger.ContainsKey($f.BaseName)){throw 'Invalid conflict resolution annotation'}
+        $e=$ledger[$f.BaseName];$a=Read-TevaJson $f.FullName
+        $hash=(Get-FileHash -LiteralPath (Join-Path $Directory ($e.Key+'.json')) -Algorithm SHA256).Hash.ToLowerInvariant()
+        if(-not (Test-TevaResolutionAnnotation $e $a $hash)){throw 'Conflict resolution annotation does not match original record'}
+        $e|Add-Member NoteProperty OriginalState $e.State -Force
+        $e|Add-Member NoteProperty Resolution $a.Outcome -Force
+        $e.State=if($a.Outcome -eq 'MapsOriginalStartRestored'){'RolledBack'}else{'ObservedHealthy'}
+        $e.Reason='Explicit conflict review: '+$a.Outcome+'; original journal retained; no repair attribution'
+    }
     return $ledger
 }
 function Save-TevaEntry($Ledger,[string]$Directory,$Entry){
+    if(Test-Path -LiteralPath (Join-Path $Directory "$($Entry.Key).resolution")){throw 'Resolved original attempt is immutable'}
     Write-TevaJson (Join-Path $Directory "$($Entry.Key).json") $Entry -PrivateFile;$Ledger[$Entry.Key]=$Entry
+}
+function Test-TevaCurrentAttemptTarget($Context,$Entry,$Row){
+    if(Test-TevaSameAttemptTarget $Entry $Row $Context.Host){return $true}
+    if($Entry.PSObject.Properties['TargetIdentity'] -or -not $Row -or $Row.Id -ne $Entry.Issue -or $Row.Module -ne $Entry.Module -or -not (Test-TevaHistoricalHost $Context $Entry)){return $false}
+    # Legacy entries cannot establish identities that were never recorded. Do not guess.
+    switch($Entry.Module){
+        'AppxStore' {return [bool]($Entry.Data -and $Row.Data -and $Entry.Data.FullName -and $Entry.Data.FullName -eq $Row.Data.FullName)}
+        'Services' {return [bool]($Entry.Data -and $Row.Data -and $Entry.Data.ConfigIdentity -and $Entry.Data.ConfigIdentity -eq $Row.Data.ConfigIdentity)}
+        'Tasks' {return $false} # legacy record lacks full task path identity
+        'Storage' {return [bool]($Row.Data -and $Row.Data.LegacyFaultFingerprint -and $Entry.Fingerprint -eq $Row.Data.LegacyFaultFingerprint)}
+        'Drivers' {return $false} # legacy truncated ID cannot establish full device identity
+        'Installer' {return $false} # no historical service identity in RC5
+        'DNS' {return $false} # no stable historical resolver/test-name identity
+        'KnownFolders' {return $false} # legacy record lacks original resolved path identity
+        default {return $true} # fixed machine-scoped observation with matching historical host
+    }
 }
 function Invoke-TevaReconcile($Context,$Rows,$Ledger,[string]$LedgerDir){
     foreach($e in @($Ledger.Values|Where-Object State -in @('Pending','Interrupted','RebootPending','VerificationUnknown'))){
-        $row=@($Rows|Where-Object Id -eq $e.Issue|Select-Object -First 1);$newBoot=$false
+        $row=@($Rows|Where-Object {$_.Id -eq $e.Issue -and $_.Module -eq $e.Module});$newBoot=$false
         # Only an available, later CIM boot timestamp can satisfy manual reboot verification.
         try{$bootNow=Get-TevaUtc $Context.Host.BootIdentity;$bootThen=Get-TevaUtc $e.BootIdentity;$newBoot=($bootNow -and $bootThen -and $bootNow -gt $bootThen)}catch{}
-        $after=Resolve-TevaAttempt $e $(if($row.Count){$row[0]}else{$null}) $newBoot
+        $after=Resolve-TevaAttempt $e $(if($row.Count -eq 1 -and (Test-TevaCurrentAttemptTarget $Context $e $row[0])){$row[0]}else{$null}) $newBoot
         if($after -ne $e.State){
             $e.State=$after;$e.UpdatedUtc=[datetime]::UtcNow.ToString('o')
             if($after -eq 'ObservedHealthy'){$e.Reason='Interrupted attempt reconciled by fresh healthy observation; original repair result not established'}
@@ -138,11 +166,14 @@ function Invoke-TevaConvergence($Context,$Modules,$Definitions,[string]$LedgerDi
             # Only one method per issue per pass. Next pass re-evaluates distinct alternatives.
             if(@($attempts|Where-Object {$_.Pass -eq $pass -and $_.Issue -eq $candidate.Issue}).Count){continue}
             $c=$current[0];$used["$($c.Issue)|$($c.Method)"]=$true
-            $entry=[pscustomobject]@{Schema=1;Key=$c.Key;Machine=$Context.Host.Machine;Build=$Context.Host.Build;Issue=$c.Issue;Module=$c.Module;Method=$c.Method;Fingerprint=$c.Observation.Fingerprint;BootEstimateUtc=$Context.Host.BootEstimateUtc;BootIdentity=$Context.Host.BootIdentity;Run=$Context.RunId;ReleaseHash=$Context.ReleaseHash;State='Pending';UpdatedUtc=[datetime]::UtcNow.ToString('o');Data=$c.Observation.Data;BeforeLevel=$c.Observation.Level;Reason='Durable intent before mutation'}
+            $entry=[pscustomobject]@{Schema=1;Key=$c.Key;Machine=$Context.Host.Machine;Build=$Context.Host.Build;UBR=$Context.Host.UBR;User=$Context.Host.User;TargetIdentity=(Get-TevaTargetIdentity $c.Observation $Context.Host);Issue=$c.Issue;Module=$c.Module;Method=$c.Method;Fingerprint=$c.Observation.Fingerprint;BootEstimateUtc=$Context.Host.BootEstimateUtc;BootIdentity=$Context.Host.BootIdentity;Run=$Context.RunId;ReleaseHash=$Context.ReleaseHash;State='Pending';UpdatedUtc=[datetime]::UtcNow.ToString('o');Data=$c.Observation.Data;BeforeLevel=$c.Observation.Level;Reason='Durable intent before mutation'}
             Save-TevaEntry $ledger $LedgerDir $entry
             Write-Host "Repair: $($c.Issue) / $($c.Method)"
             $attemptedThisPass=$true;$lastPassDispatched=$true
-            try{$r=& $Transport $Context 'Repair' $c.Module 0 $c.Observation $c.Method}catch{$r=[pscustomobject]@{Ok=$false;Reason='TransportException';Value=$null}}
+            $requestObservation=$c.Observation|Select-Object -Property *
+            $requestObservation|Add-Member NoteProperty AttemptKey $entry.Key -Force
+            $requestObservation|Add-Member NoteProperty RequiredEvidence @($c.DependencyEvidence) -Force
+            try{$r=& $Transport $Context 'Repair' $c.Module 0 $requestObservation $c.Method}catch{$r=[pscustomobject]@{Ok=$false;Reason='TransportException';Value=$null}}
             if($c.Module -eq 'AppxStore'){$Context.VerifyAppx=@($Context.VerifyAppx)+@($c.Issue)}
             if($c.Module -eq 'Drivers'){$Context.VerifyDrivers=@($Context.VerifyDrivers)+@($c.Issue)}
             if($c.Module -eq 'Installer'){$Context.VerifyServices=@($Context.VerifyServices)+@($c.Issue.Substring(10))}
@@ -152,7 +183,8 @@ function Invoke-TevaConvergence($Context,$Modules,$Definitions,[string]$LedgerDi
             # The mutation response is not the verifier. New worker and new component observation.
             $mod=@($Modules|Where-Object Name -eq $c.Module)[0]
             try{$post=@(Get-TevaModuleRows $Context $mod $Transport)}catch{$post=@()}
-            $observed=@($post|Where-Object Id -eq $c.Issue|Select-Object -First 1)
+            $observed=@($post|Where-Object {$_.Id -eq $c.Issue -and $_.Module -eq $c.Module})
+            if($c.Module -in @('AppxStore','Storage','Installer','Services','Drivers','Tasks','KnownFolders','DNS')){$observed=@($observed|Where-Object {Test-TevaSameAttemptTarget $entry $_ $Context.Host})}
             if($post.Count){$rows=@($rows|Where-Object Module -ne $c.Module)+$post}
             # Refresh dependent modules in graph order before selecting their actions.
             $affected=@($c.Module)
@@ -166,7 +198,7 @@ function Invoke-TevaConvergence($Context,$Modules,$Definitions,[string]$LedgerDi
                 elseif($observed.Count -eq 1 -and $observed[0].State -eq 'Healthy'){$state='ObservedHealthy';if($r.Value.State -eq 'Executed'){$state='Verified'};$level=$observed[0].Level}
                 elseif($r.Value.State -eq 'Skipped'){$state='Skipped'}
                 elseif($observed.Count -eq 1 -and $observed[0].State -in @('Fault','Blocked','Preserved')){$state='Failed'}
-            }elseif($c.Method -eq 'wu.datastore-rebuild'){$state='RollbackConflict';$reason='Interrupted datastore transaction requires review of retained directories and journal'}elseif($observed.Count -eq 1 -and $observed[0].State -eq 'Healthy'){$state='ObservedHealthy';$level=$observed[0].Level}
+            }elseif($c.Method -eq 'wu.datastore-rebuild'){$state='RollbackConflict';$reason='Interrupted datastore transaction requires review of retained directories and journal; '+$r.Reason}elseif($observed.Count -eq 1 -and $observed[0].State -eq 'Healthy'){$state='ObservedHealthy';$level=$observed[0].Level}
             $entry.State=$state;$entry.Reason=$reason;$entry.UpdatedUtc=[datetime]::UtcNow.ToString('o')
             try{Save-TevaEntry $ledger $LedgerDir $entry}catch{
                 # Mutation may have happened. Stop rather than make additional unjournaled changes.
@@ -226,11 +258,20 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
     }catch{Write-Warning 'Event comparison unavailable; repairs remain independent'}
     Write-TevaJson (Join-Path $run 'configuration.json') @{Schema=1;ReleaseHash=$ReleaseHash;Host=$ctx.Host;Options=$Options}
     $modules=@(Get-TevaModuleOrder @(Read-TevaJson "$PSScriptRoot/../policy/modules.json"));$defs=(Read-TevaJson "$PSScriptRoot/../policy/repair-definitions.json").Methods
+    if($Options.PSObject.Properties['ResolveConflictAttempt'] -and $Options.ResolveConflictAttempt){
+        $ledger=Read-TevaLedger $ledgerDir $ctx.Host.Machine
+        $key=$Options.ResolveConflictAttempt
+        if(-not $ledger.ContainsKey($key) -or $ledger[$key].State -notin @('RollbackConflict','RollbackPending')){throw 'No unresolved matching conflict'}
+        $entry=$ledger[$key]
+        $resolution=& $transport $ctx 'ConflictReview' $entry.Module 90 $entry $entry.Method
+        if(-not $resolution.Ok){Write-Warning ("Conflict review refused: "+$resolution.Reason)}else{Write-Host "Conflict reviewed: $($resolution.Value); original journal retained"}
+    }
     if($Options.UndoMapsAttempt){
         $ledger=Read-TevaLedger $ledgerDir $ctx.Host.Machine
         if(-not $ledger.ContainsKey($Options.UndoMapsAttempt)){throw 'Attempt key not found'}
         $entry=$ledger[$Options.UndoMapsAttempt]
         if($entry.State -ne 'Mitigated' -or $entry.Method -ne 'maps.manual' -or (-not (Test-TevaOperationPolicy $ctx.Host 'Services'))){throw 'Rollback requires a verified mitigation and no detected management markers'}
+        if(-not (Test-TevaHistoricalHost $ctx $entry)){throw 'Rollback historical machine/build/user identity not established'}
         $original=Read-TevaJson (Join-Path $ledgerDir "$($entry.Key).json")
         $entry.State='RollbackPending';$entry.UpdatedUtc=[datetime]::UtcNow.ToString('o');Save-TevaEntry $ledger $ledgerDir $entry
         $r=& $transport $ctx 'Rollback' 'Services' 0 $original 'maps.manual'
@@ -255,10 +296,12 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
         $retention=Get-TevaRetention $ctx $prune
         Write-TevaJson (Join-Path $run 'retention.json') $retention
     }catch{Write-Warning 'Retention assessment unavailable; history and releases preserved'}
-    $priorVerified=@($ledgerSummary.Values|Where-Object State -in @('Verified','ObservedHealthy')|Where-Object {$_.Issue -notin @($report.Attempts|ForEach-Object Issue)}|Group-Object Issue)
-    $priorHealthy=@(foreach($g in $priorVerified){if(@($report.Final|Where-Object {$_.Id -eq $g.Name -and $_.State -eq 'Healthy'}).Count){$g.Name}})
-    $lines=@("TEVA 1.5.0-rc5 $($Options.Mode)","Run: $id","Event history: $($ctx.Events.Status); after: $($afterEvents.Status) (optional, bounded)","Stop: $($report.StopReason)","Investigations attempted: $($report.Investigations.Count)","Methods attempted: $($report.Attempts.Count)","Verified scoped observations: $(@($report.Attempts|Where-Object State -eq Verified).Count)","Pending reconciliation: $($report.Pending.Count)",'No reboot initiated; no permanent repair claim.','')
+    $priorVerified=@($ledgerSummary.Values|Where-Object State -in @('Verified','ObservedHealthy')|Where-Object {$_.Issue -notin @($report.Attempts|ForEach-Object Issue)})
+    $priorHealthy=@(foreach($e in $priorVerified){if(@($report.Final|Where-Object {$_.State -eq 'Healthy' -and (Test-TevaCurrentAttemptTarget $ctx $e $_)}).Count -eq 1){$e}})
+    $priorGroups=@($priorHealthy|Group-Object Module,Issue,@{Expression={if($_.PSObject.Properties['TargetIdentity'] -and $_.TargetIdentity){$_.TargetIdentity}else{$_.Key}}})
+    $lines=@("TEVA 1.5.0-rc6 $($Options.Mode)","Run: $id","Event history: $($ctx.Events.Status); after: $($afterEvents.Status) (optional, bounded)","Stop: $($report.StopReason)","Investigations attempted: $($report.Investigations.Count)","Methods attempted: $($report.Attempts.Count)","Verified scoped observations: $(@($report.Attempts|Where-Object State -eq Verified).Count)","Pending reconciliation: $($report.Pending.Count)",'No reboot initiated; no permanent repair claim.','')
     if($retention){$lines+="Retention: $($retention.Status); prior-boot empty worker directories eligible $($retention.EligibleEmptyTemps), removed $($retention.Removed); staged releases retained $($retention.StagedReleaseCount)"}
+    foreach($resolved in @($ledgerSummary.Values|Where-Object {$_.PSObject.Properties['Resolution']}|Sort-Object Issue,Method)){$lines+="Reviewed conflict: $($resolved.Issue) / $($resolved.Method): $($resolved.OriginalState) -> $($resolved.State) ($($resolved.Resolution)); original journal retained"}
     $lines+="Component repair authorized: $(-not $Options.ReadOnly); deep methods authorized: $($Options.Deep); explicit Maps rollback requested: $([bool]$Options.UndoMapsAttempt)"
     $taskCoverage=$report.TaskCoverage
     if($taskCoverage.Status -eq 'Unavailable'){$lines+='Task inventory coverage: unavailable; no completeness claim.'}
@@ -269,8 +312,9 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
     foreach($g in @($report.PassingChecks|Group-Object Grade)){$lines+="  $($g.Name): $($g.Count)"}
     $lines+="Distinct unresolved incidents or evidence gaps: $($report.Incidents.Count)"
     $lines+=''
-    $lines+="Prior verified/observed repairs currently passing scoped checks: $($priorHealthy.Count)"
-    foreach($idPrior in @($priorHealthy|Sort-Object)){$lines+="  $idPrior"}
+    $lines+="Prior verified/observed repairs currently passing scoped checks: $($priorGroups.Count)"
+    foreach($g in $priorGroups){$e=$g.Group[0];$lines+="  $($e.Module) / $($e.Issue) (matching target; $($g.Count) historical records)"}
+    $lines+="Prior verified/observed records without matching current healthy target: $($priorVerified.Count-$priorHealthy.Count)"
     if($during){$lines+='During-run sampled event comparison (not all events):';foreach($g in @($during.Rows|Group-Object State)){$lines+="  $($g.Name): $($g.Count)"}}
     if(-not $report.Attempts.Count){
         if($report.StopReason -eq 'DiagnosticsComplete'){$lines+='Diagnostics completed; component repair was not authorized. Review findings before selecting an explicit repair mode.'}
@@ -281,7 +325,7 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
     $lines+='';foreach($iv in $report.Investigations){$lines+="Investigation $($iv.Module): $($iv.Reason); qualified observations $($iv.QualifiedBefore) -> $($iv.QualifiedAfter)"}
     $currentIssues=@($report.Final|Where-Object State -in @('Fault','Blocked','Unknown')|ForEach-Object Id)
     foreach($old in @($ledgerSummary.Values|Where-Object {$_.State -eq 'Failed' -and $_.Run -ne $id -and $_.Issue -in $currentIssues}|Sort-Object Issue,Method)){
-        $lines+="Prior failed method (historical): $($old.Issue) / $($old.Method): $($old.Reason)"
+        $lines+="Prior failed method (historical; current target not necessarily matched): $($old.Issue) / $($old.Method): $($old.Reason)"
         if($old.Reason -match '^MSI exit 1603(?:;|$)'){$lines+='  Fatal installer result is not a cause diagnosis; no automatic retry merely to obtain a log.'}
     }
     $lines+='';foreach($a in $report.Attempts){$lines+="$($a.Issue) / $($a.Method): $($a.State) [$($a.Verification)] - $($a.Reason)"}
@@ -290,8 +334,10 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
         if($incident.Classification -eq 'DiagnosticLimitation'){$lines+="  $($incident.Observations.Count) inconclusive access checks; not evidence of a Windows fault. Details in report.json."}
         else{foreach($o in $incident.Observations){$lines+="  $($o.Id): $($o.Reason)"}}
     }
-    foreach($p in @($report.RemainingPlan|Where-Object {$_.Disposition -ne 'Ready' -and $_.Method})){
+    $lines+=@(Get-TevaPendingText $report.Pending)
+    foreach($p in @($report.RemainingPlan|Where-Object {$_.Disposition -ne 'Ready'})){
         $line="$($p.Issue) / $($p.Method): $($p.Disposition)"
+        if($p.PSObject.Properties['Blockers'] -and $p.Blockers.Count -gt 1){$line+=" (all blockers: $($p.Blockers -join ', '))"}
         if($p.Disposition -eq 'OperationPolicyNotCleared'){
             $scope=if($p.Method -eq 'task.msi-restore'){'Installer'}else{$p.Module}
             $line+=" (scope $scope = $($ctx.Host.PolicyScopes.$scope); management $($ctx.Host.Managed); policy not overridden)"
@@ -320,7 +366,8 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
     if(-not ($Options.PSObject.Properties['NoDesktopReport'] -and $Options.NoDesktopReport)){
         try{
             $desktop=[Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory)
-            $share=@(ConvertTo-TevaShareText $lines $report $afterEvents $during)
+            $noRedaction=($Options.PSObject.Properties['NoReportRedaction'] -and $Options.NoReportRedaction)
+            $share=@(ConvertTo-TevaShareText $lines $report $afterEvents $during -NoRedaction:$noRedaction)
             $sharePath=Write-TevaDesktopReport $desktop $id $share
             Write-Host "Desktop TXT report: $sharePath"
             Write-Host 'RECOMMENDED NEXT STEP: Review and redact the Desktop TXT report, then upload it to your favorite AI assistant.'
@@ -330,4 +377,4 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
     }else{Write-Host 'Desktop report disabled by request. Optionally paste reviewed terminal output into your favorite AI assistant and ask how to fix remaining confirmed issues.'}
     return $report
 }
-Export-ModuleMember -Function Resolve-TevaEventResult,Get-TevaOptionalEvents,Get-TevaEventHints,Invoke-TevaFramework,Invoke-TevaConvergence,Get-TevaSnapshot,Read-TevaLedger,Save-TevaEntry
+Export-ModuleMember -Function Resolve-TevaEventResult,Get-TevaOptionalEvents,Get-TevaEventHints,Invoke-TevaFramework,Invoke-TevaConvergence,Get-TevaSnapshot,Read-TevaLedger,Save-TevaEntry,Test-TevaCurrentAttemptTarget

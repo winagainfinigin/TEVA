@@ -13,7 +13,7 @@ function Get-TevaRecommendations($Report,$Ledger,[int]$Build){
         $plans=@($Report.RemainingPlan|Where-Object {$_.Issue -in $ids -and $_.Method})
         $failed=@($Ledger.Values|Where-Object {$_.Issue -in $ids -and $_.State -eq 'Failed'})
         if(@($Report.Pending|Where-Object Issue -in $ids).Count){
-            New-TevaSuggestion $id 'ReconcileFirst' 'Review the pending journal and actual current state before any retry. Reconcile through the documented recovery procedure.' 'See docs/RECOVERY.md and the pending attempt in report.json.' '' 'Do not erase the ledger or dispatch the same mutation again.';continue
+            New-TevaSuggestion $id 'ReconcileFirst' 'Review the pending method/state and actual current state before any retry. For supported rollback conflicts see the explicit keyed conflict review in docs/RECOVERY.md; no automatic replay.' 'See docs/RECOVERY.md and the pending attempt in report.json.' '' 'Do not erase the ledger or dispatch the same mutation again.';continue
         }
         if($kind -eq 'DiagnosticLimitation'){
             if($id -eq 'dns.hosts-access'){
@@ -70,7 +70,7 @@ function Get-TevaRecommendations($Report,$Ledger,[int]$Build){
             default {'Reproduce the affected feature or read-only probe and identify the exact component, current failure and supported recovery.'}
         }
         $priority=if($kind -like 'Confirmed*'){'InvestigateIfAffected'}else{'EvidenceNeeded'}
-        $dispositions=@($plans|ForEach-Object Disposition|Sort-Object -Unique)
+        $dispositions=@($plans|ForEach-Object {$_.Disposition;if($_.PSObject.Properties['Blockers']){$_.Blockers}}|Sort-Object -Unique)
         if($dispositions -contains 'OperationPolicyNotCleared'){$next+=' Review the actual operation-specific policy with its administrator; do not override it.'}
         if(@($dispositions|Where-Object {$_ -like 'PreviouslyAttempted*'}).Count){$next+=' A prior attempt is recorded; obtain materially different cause evidence or a compatible alternative.'}
         New-TevaSuggestion $id $priority $next 'Exact incident identity and error above; use official Windows or product-owner documentation for the installed version.' '' 'Do not mutate a component merely because evidence is incomplete.'
@@ -78,7 +78,7 @@ function Get-TevaRecommendations($Report,$Ledger,[int]$Build){
     # Pending issues may no longer have an unresolved observation. Still surface their operator path.
     foreach($p in @($Report.Pending|Group-Object Issue|ForEach-Object {$_.Group|Select-Object -First 1})){
         if($p -and $p.Issue -notin @($Report.Incidents|ForEach-Object {$_.Observations|ForEach-Object Id})){
-            New-TevaSuggestion $p.Issue 'ReconcileFirst' 'Review the pending journal and current state before retrying.' 'See docs/RECOVERY.md and report.json.' '' 'Do not delete the journal.'
+            New-TevaSuggestion $p.Issue 'ReconcileFirst' 'Review the pending method/state before retrying. See the explicit keyed conflict review in docs/RECOVERY.md for supported rollback conflicts.' 'See docs/RECOVERY.md and report.json.' '' 'Do not delete the journal.'
         }
     }
 }

@@ -21,7 +21,7 @@ function Get-TevaObservation($Context){
     if($q2.Ok){New-TevaObservation 'search.query' 'Healthy' 'Repeated SystemIndex query passed; first failure transient' '' @() 'Functional';return}
     $recent=$false
     if($Context.Events -and $Context.Events.PSObject.Properties['SearchCorrupt']){$recent=[bool]$Context.Events.SearchCorrupt}
-    if(-not ($q.Corrupt -and $q2.Corrupt) -and -not $recent){New-TevaObservation 'search.query' 'Unknown' "Repeated query failure $($q2.Code); exact catalog corruption not established";return}
+    if(-not ($q.Corrupt -and $q2.Corrupt)){New-TevaObservation 'search.query' 'Unknown' "Repeated query failure $($q2.Code); exact current catalog corruption not established (recent event hint: $recent)";return}
     if(-not $Context.Options.AllowSearchCatalogReset){New-TevaObservation 'search.query' 'Blocked' 'Catalog corruption evidence; full reindex requires explicit AllowSearchCatalogReset until native qualification';return}
     if((-not (Test-TevaOperationPolicy $Context.Host 'Search'))){New-TevaObservation 'search.query' 'Blocked' 'Index reset blocked by management/unknown intent';return}
     try{
@@ -30,7 +30,7 @@ function Get-TevaObservation($Context){
         if($status -notmatch '^TEVA_SEARCH_STATUS:0:'){New-TevaObservation 'search.query' 'Blocked' 'Catalog is not idle or status unavailable; preserve ongoing index work';return}
         $vol=@(Get-Volume|Where-Object DriveType -eq Fixed)
         if(-not $vol.Count -or @($vol|Where-Object HealthStatus -ne Healthy).Count){New-TevaObservation 'search.query' 'Blocked' 'Fixed volume health not established; no index reset';return}
-        New-TevaObservation 'search.query' 'Fault' 'Two failed index queries and exact current/recent catalog-corruption signal; catalog idle; reset rebuilds index' "$($q2.Code)|$status" @('search.reset') 'Functional'
+        New-TevaObservation 'search.query' 'Fault' 'Two failed index queries with exact current catalog-corruption signal; catalog idle; reset rebuilds index' "$($q2.Code)|$status" @('search.reset') 'Functional'
     }catch{New-TevaObservation 'search.query' 'Unknown' ('Catalog API/storage precondition error '+$_.Exception.HResult)}
 }
 function Invoke-TevaAction($Context,$Observation,[string]$Method){

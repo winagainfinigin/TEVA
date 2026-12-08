@@ -15,7 +15,7 @@ function Get-TevaObservation($Context) {
         $id="appx.$($p.PackageFamilyName)";$status=[string]$p.Status
         $fp="$($p.PackageFullName)|$status|$($Context.Host.User)"
         try{
-        if($status -eq 'Ok'){New-TevaObservation $id 'Healthy' 'Registration status Ok; launch not tested' $fp @() 'Configuration';continue}
+        if($status -eq 'Ok'){New-TevaObservation $id 'Healthy' 'Registration status Ok; launch not tested' $fp @() 'Configuration' @{FullName=$p.PackageFullName;Family=$p.PackageFamilyName};continue}
         if($p.IsResourcePackage){New-TevaObservation $id 'Unknown' "Resource package status $status; no independent resource failure established" $fp;continue}
         if($p.IsFramework){
             $dependents=@($packages|Where-Object {-not $_.IsFramework -and [string]$_.Status -match 'DependencyIssue|NeedsRemediation' -and @($_.Dependencies|Where-Object PackageFullName -ceq $p.PackageFullName).Count})

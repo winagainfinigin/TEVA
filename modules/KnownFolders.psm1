@@ -48,13 +48,13 @@ function Get-TevaObservation($Context) {
             $aclHash=Get-TevaHash (Get-Acl -LiteralPath $parent).Sddl
             $existing=@(Get-ChildItem -LiteralPath $parent -Force -ErrorAction Stop|Where-Object Name -ieq ([IO.Path]::GetFileName($path)))
             if($existing.Count){
-                if($existing[0].PSIsContainer -and (Test-TevaNormalPath $path) -and (Test-SystemDirectoryAcl $path $false)){New-TevaObservation $id 'Healthy' 'Directory and SYSTEM modify ACE checked; actual traversal/effective token access not proven' $aclHash @() 'Configuration'}else{New-TevaObservation $id 'Blocked' 'Existing object type or SYSTEM ACL not verified; preserve existing object'}
+                if($existing[0].PSIsContainer -and (Test-TevaNormalPath $path) -and (Test-SystemDirectoryAcl $path $false)){New-TevaObservation $id 'Healthy' 'Directory and SYSTEM modify ACE checked; actual traversal/effective token access not proven' $aclHash @() 'Configuration' @{FolderIdentity=(Get-TevaHash $path.ToLowerInvariant())}}else{New-TevaObservation $id 'Blocked' 'Existing object type or SYSTEM ACL not verified; preserve existing object'}
                 continue
             }
             if(-not (Test-SystemDirectoryAcl $parent $true)){New-TevaObservation $id 'Blocked' 'Parent inheritable SYSTEM modify ACE not confirmed';continue}
             $hint=$leaf -in @($Context.Events.FolderHints)
             if(-not $mapped -and -not $hint){New-TevaObservation $id 'Unknown' 'Missing optional directory; no matching SYSTEM mapping or recent missing-folder event';continue}
-            New-TevaObservation $id 'Fault' 'Confirmed absent standard SYSTEM directory with matching mapping or event' "$aclHash|$mapped|$hint" @('folder.create') 'Configuration'
+            New-TevaObservation $id 'Fault' 'Confirmed absent standard SYSTEM directory with matching mapping or event' "$aclHash|$mapped|$hint" @('folder.create') 'Configuration' @{FolderIdentity=(Get-TevaHash $path.ToLowerInvariant())}
         }catch{New-TevaObservation $id 'Unknown' ('Folder access or descriptor error '+$_.Exception.HResult)}
     }
 }

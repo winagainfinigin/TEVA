@@ -58,3 +58,16 @@ Use the existing TEVA-State intact. Do not clear journal records to obtain anoth
 ## RC4 authorization and reporting
 
 The default Diagnostics mode does not reconcile attempt states or dispatch component repairs. A `DiagnosticsComplete` stop means the assessment ended, not that all components passed. Pending reconciliation retains its own stop reason; use `-Mode Verify` to reconcile without ordinary repair. Select `-Mode Repair` or `-Mode DeepRepair` only after reviewing the report and relevant prerequisites. Repeated failed payloads are still suppressed.
+
+## RC6 explicit conflict review (append-only, not replay)
+
+Use only after inspecting the original private `report.json`, `configuration.json`, attempt record, transaction record and actual current Windows state. Default Diagnostics and ordinary Verify do not clear a rollback conflict automatically. Run in elevated PowerShell from the extracted source root:
+
+```powershell
+$key=Read-Host 'Enter the exact 64-hex unresolved attempt key from the private report'
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Recovery -ResolveConflictAttempt $key
+```
+
+This opt-in path holds the existing engine/mutation locks and checks the lease, original attempt and run configuration, machine/build/UBR/user, current operation policy and live state. For Maps, original automatic startup and the same signed service configuration must already be restored. For a datastore conflict, a single attributable retained transaction, original backup directory with its original ACL, distinct trusted current datastore, matching service identity, idle servicing and successful cached search/history are required. No directory is moved or deleted, no explicit service start/stop is issued, and no repair is replayed by conflict review. Cached WUA queries may have ordinary service-side effects; the directory identity check establishes recorded path and ACL continuity, not a byte-for-byte proof of historical contents. A successful review writes a new `.resolution` annotation bound to the exact original journal SHA-256; the original `.json` remains unchanged and continues to suppress equivalent attempts. Missing original history, missing backup, ambiguous transactions, identity/build change or unestablished live state leave the conflict blocked. The supported review does not resolve every conflict. Do not fabricate annotations or edit/delete the ledger; seek manual qualified recovery where review refuses.
+
+Old records that lack independently recoverable target identity may remain unresolved rather than be falsely attributed to a new target. Do not run older releases against the state after RC6.

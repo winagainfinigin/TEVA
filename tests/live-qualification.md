@@ -108,3 +108,7 @@ Native qualification is necessary; CI development remains paused. Record actual 
 | RC5-02 | Previous trusted terminal journal copied byte-for-byte; history/source untouched; active locks, unresolved journal, reparse, interrupted staging and changed source refused safely. Test both native shells, same and different local volumes. |
 | RC5-03 | One readable Desktop text export after completion, unique name, no raw payloads, bounded samples and skipped/unavailable history; unavailable or redirected Desktop and opt-out preserve private report. Test standard UAC and alternate administrator accounts. |
 | RC5-04 | Existing retry suppression and successful repair tracking after migration, and native qualification of all existing mutation paths before stable publication. |
+
+## RC6 (pending)
+
+Test conflict review for both supported outcomes, wrong key/build/user, changed record bytes, absent or unsafe backup, ambiguous transaction, busy servicing and existing annotation; original journal must remain byte-identical. Test dependency changes between planning and worker dispatch; service identity drift before every datastore step; report redaction and opt-out; user/volume changes and stale history; retention rotation across caps. Native and live qualification are pending.

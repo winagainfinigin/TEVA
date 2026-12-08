@@ -111,6 +111,7 @@ check("[string]$Mode='Diagnostics'" in launcher,'safe default launch mode (sourc
 check('Run-RC4-QC' in (ROOT/'.github/workflows/validate.yml').read_text(),'RC4 suite included in both Windows shells')
 check('CommonApplicationData' in launcher and "$root=Join-Path $programData 'TEVA-State'" in launcher,'ProgramData state root')
 check('Run-RC5-QC' in (ROOT/'.github/workflows/validate.yml').read_text(),'RC5 suite included in both Windows shells')
+check('Run-RC6-QC' in (ROOT/'.github/workflows/validate.yml').read_text(),'RC6 suite included in both Windows shells')
 check('Write-TevaDesktopReport' in (ROOT/'core/Engine.psm1').read_text() and 'FileMode]::CreateNew' in (ROOT/'core/Reporting.psm1').read_text(),'single no-overwrite Desktop report source')
 check('Stable release blocked:' in (ROOT/'.github/workflows/release.yml').read_text(),'explicit candidate-only release guard')
 check('core/Guidance.psm1' in launcher,'advisory module mandatory in manifest')
@@ -135,11 +136,21 @@ with (ROOT/'baseline/v8_event_pattern_index.csv').open(encoding='utf-8-sig',newl
 with (ROOT/'docs/HISTORICAL-EVENT-RESEARCH.csv').open(encoding='utf-8-sig',newline='') as f:
     researched=Counter((r['Provider'],r['EventID'],r['SampledCount']) for r in csv.DictReader(f))
 check(historical==researched,'historical event pattern coverage exact')
-for rel in ('tests/Run-Tests.ps1','tests/Run-StateAndEvent-QC.ps1','tests/Run-Review-QC.ps1','tests/Run-Approved-QC.ps1','tests/Run-TEVA-QC.ps1','tests/Run-RC2-QC.ps1','tests/Run-RC3-QC.ps1','tests/Run-RC4-QC.ps1','tests/Run-RC5-QC.ps1','tests/live-qualification.md'):
+for rel in ('tests/Run-Tests.ps1','tests/Run-StateAndEvent-QC.ps1','tests/Run-Review-QC.ps1','tests/Run-Approved-QC.ps1','tests/Run-TEVA-QC.ps1','tests/Run-RC2-QC.ps1','tests/Run-RC3-QC.ps1','tests/Run-RC4-QC.ps1','tests/Run-RC5-QC.ps1','tests/Run-RC6-QC.ps1','tests/live-qualification.md'):
     check((ROOT/rel).is_file(),f'test file present: {rel}')
 check((ROOT/'core/History.psm1').is_file(),'report-only event history helper shipped')
 check((ROOT/'core/Reporting.psm1').is_file(),'report-only incident helper shipped')
 check((ROOT/'core/Retention.psm1').is_file(),'bounded retention helper shipped')
+check((ROOT/'core/Recovery.psm1').is_file() and 'core/Recovery.psm1' in launcher,'RC6 recovery helper is a required manifested runtime member')
+lexical((ROOT/'tests/Run-RC6-QC.ps1').read_text(),'Run-RC6-QC.ps1')
+coverage=(ROOT/'docs/COVERAGE.md').read_text();architecture=(ROOT/'docs/ARCHITECTURE.md').read_text();testing=(ROOT/'docs/TESTING.md').read_text()
+check(release in coverage.splitlines()[0] and 'latest 1.2.0-dev run' not in coverage,'F15 current coverage source')
+check('non-atomic rollback' in coverage and 'narrow CAS rollback' not in coverage,'F16 non-atomic rollback documentation')
+check('LatticeVale' not in architecture and 'GitHub connector' not in architecture,'F17 no unrelated process artifact')
+check('does not establish RC6 success' in testing and "user's AMD64" not in testing,'F18 hosted scope distinguished from live qualification')
+msi_source=next(s for s in sources if s['Id']=='exact-original-msi')
+check('official HTTPS' in msi_source['Discovery'] and 'catalog' in msi_source['Discovery'],'F19 source registry includes online discovery')
+
 check('Initialize-TevaMigration' in launcher and 'Global\\EventViewerFixerFramework-StateBootstrap' in launcher,'legacy migration interlock retained')
 check(hashlib.sha256((ROOT/'policy/repair-definitions.json').read_bytes()).hexdigest()=='45ab1fe5c5a06f8ff1a9417b3476864cafad6c856eaf6c9833a8a6172817cd1c','predecessor method definitions byte-preserved')
 check(hashlib.sha256((ROOT/'policy/modules.json').read_bytes()).hexdigest()=='5c7e027a4e6a8260d68e4c81240e9ef3b886896e78be4b3faf523380bd462d41','predecessor module graph byte-preserved')

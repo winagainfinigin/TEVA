@@ -69,38 +69,72 @@ function Get-TevaObservation($Context){
         if($installed.ResultCode -eq 2 -and $installed.Updates.Count -eq 1){New-TevaObservation $id 'Healthy' 'Exact revision independently found installed by WUA' '' @() 'Configuration'}
     }
 }
+function Test-TevaWuaServiceIdentity([string]$Expected){
+    $current=Get-TevaService 'wuauserv'
+    return [bool]($Expected -and $current -and $current.Identity -eq $Expected -and (Test-TevaServiceImage $current))
+}
+function Test-TevaWuaConflictEvidence($Context,$Entry){
+    try{
+        if($Entry.Run -notmatch '^\d{8}-\d{6}-[a-f0-9]{8}$' -or -not $Entry.Data.Acl -or -not $Entry.Data.Error -or -not $Entry.Data.HistoryError){return $false}
+        $run=Join-Path (Join-Path $Context.StateRoot 'runs') $Entry.Run
+        if(-not (Test-TevaTrustedDirectory $run)){return $false}
+        $transactions=@(Get-ChildItem -LiteralPath $run -File -Force -ErrorAction Stop|Where-Object Name -match '^wu-store-[a-f0-9]{32}\.json$')
+        if($transactions.Count -ne 1 -or -not (Test-TevaTrustedDirectory $transactions[0].FullName) -or $transactions[0].Length -gt 1048576){return $false}
+        $tx=Read-TevaJson $transactions[0].FullName
+        $path=Join-Path $env:SystemRoot 'SoftwareDistribution\DataStore';$parent=[IO.Path]::GetDirectoryName($path)
+        if($tx.Original -ne $path -or $tx.Backup -notmatch ('^'+[regex]::Escape($path)+'\.TEVA-[a-f0-9]{32}$') -or $tx.OriginalAcl -ne $Entry.Data.Acl -or $tx.Phase -notin @('OriginalPreserved','OnlineSearchVerified','RollbackRequired')){return $false}
+        if($tx.PSObject.Properties['AttemptKey'] -and $tx.AttemptKey -ne $Entry.Key){return $false}
+        $expectedFp=Get-TevaHash "$($Entry.Issue)|$($Entry.Data.Error)|$($Entry.Data.HistoryError)|$($Entry.Data.Acl)|$($tx.ServiceIdentity)"
+        if($tx.OriginalRunning -isnot [bool] -or $expectedFp -ne $Entry.Fingerprint -or -not (Test-TevaWuaServiceIdentity $tx.ServiceIdentity) -or -not (Test-TevaWuaIdle)){return $false}
+        if(-not (Test-TevaTrustedDirectory $parent) -or -not (Test-TevaTrustedDirectory $path) -or -not (Test-TevaTrustedDirectory $tx.Backup) -or (Get-TevaHash (Get-Acl -LiteralPath $tx.Backup).Sddl) -ne $tx.OriginalAcl){return $false}
+        # Both distinct trusted directories must exist; original preserved, never moved/deleted here.
+        if(-not (Test-Path -LiteralPath $path -PathType Container) -or -not (Test-Path -LiteralPath $tx.Backup -PathType Container)){return $false}
+        if($tx.PSObject.Properties['FailedCandidate'] -and $tx.FailedCandidate){if($tx.FailedCandidate -notmatch ('^'+[regex]::Escape($path)+'\.TEVA-failed-[a-f0-9]{32}$') -or -not (Test-TevaTrustedDirectory $tx.FailedCandidate)){return $false}}
+        $session=New-Object -ComObject Microsoft.Update.Session;$search=$session.CreateUpdateSearcher();$search.Online=$false;$search.CanAutomaticallyUpgradeService=$false
+        $result=$search.Search("IsInstalled=0 and IsHidden=0 and Type='Software'")
+        if($result.ResultCode -ne 2){return $false}
+        $null=$search.GetTotalHistoryCount()
+        $service=Get-TevaService 'wuauserv'
+        if(-not $service -or $service.Status -notin @('Running','Stopped') -or ($tx.OriginalRunning -and $service.Status -ne 'Running')){return $false}
+        return ((Test-TevaWuaServiceIdentity $tx.ServiceIdentity) -and (Test-TevaWuaIdle) -and (Test-TevaTrustedDirectory $path) -and (Test-TevaTrustedDirectory $tx.Backup) -and (Get-TevaHash (Get-Acl -LiteralPath $tx.Backup).Sddl) -eq $tx.OriginalAcl)
+    }catch{return $false}
+}
 function Invoke-TevaWuaStoreRebuild($Context,$Observation){
     # Keep the original datastore and its ACL by same-volume rename. No history/event deletion.
     if($Context.Options.Offline -or -not (Test-TevaOperationPolicy $Context.Host 'WindowsUpdate') -or -not (Test-TevaWuaIdle)){return New-TevaActionResult 'Skipped' 'WUA policy or idle state changed'}
     $path=Join-Path $env:SystemRoot 'SoftwareDistribution\DataStore';$parent=[IO.Path]::GetDirectoryName($path)
     if(-not (Test-TevaTrustedDirectory $parent) -or -not (Test-TevaTrustedDirectory $path) -or (Get-TevaHash (Get-Acl -LiteralPath $path).Sddl) -ne $Observation.Data.Acl){return New-TevaActionResult 'Skipped' 'Datastore identity/security changed'}
     $s=Get-TevaService 'wuauserv';if(-not $s -or $s.Start -notin @(2,3) -or $s.Status -notin @('Running','Stopped') -or -not (Test-TevaServiceImage $s)){return New-TevaActionResult 'Skipped' 'Service preconditions changed'}
-    $wasRunning=$s.Status -eq 'Running';$backup=$path+'.TEVA-'+[guid]::NewGuid().ToString('N');$tx=Join-Path $Context.RunDirectory ('wu-store-'+[guid]::NewGuid().ToString('N')+'.json')
-    $record=@{Original=$path;Backup=$backup;ServiceIdentity=$s.Identity;OriginalRunning=$wasRunning;OriginalAcl=$Observation.Data.Acl;Phase='Prepared'};Write-TevaJson $tx $record
+    if((Get-TevaHash "$($Observation.Id)|$($Observation.Data.Error)|$($Observation.Data.HistoryError)|$($Observation.Data.Acl)|$($s.Identity)") -ne $Observation.Fingerprint){return New-TevaActionResult 'Skipped' 'Datastore service identity differs from fresh observation'}
+    $wasRunning=$s.Status -eq 'Running' ;$backup=$path+'.TEVA-'+[guid]::NewGuid().ToString('N');$tx=Join-Path $Context.RunDirectory ('wu-store-'+[guid]::NewGuid().ToString('N')+'.json')
+    $record=@{Original=$path;Backup=$backup;ServiceIdentity=$s.Identity;OriginalRunning=$wasRunning;OriginalAcl=$Observation.Data.Acl;AttemptKey=$Observation.AttemptKey;Phase='Prepared'};Write-TevaJson $tx $record
     $moved=$false;$success=$false;$reason='Datastore rebuild did not complete'
     try{
+        if(-not (Test-TevaWuaServiceIdentity $record.ServiceIdentity)){throw 'Service identity changed before stop'}
         $controller=Get-Service wuauserv -ErrorAction Stop
         if($controller.Status -ne 'Stopped'){Stop-Service wuauserv -ErrorAction Stop;$controller.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(25))}
-        if((Get-TevaScmStatus 'wuauserv').State -ne 1 -or -not (Test-TevaTrustedDirectory $path) -or (Get-TevaHash (Get-Acl -LiteralPath $path).Sddl) -ne $record.OriginalAcl){throw 'Stop or identity recheck failed'}
+        if(-not (Test-TevaWuaServiceIdentity $record.ServiceIdentity) -or (Get-TevaScmStatus 'wuauserv').State -ne 1 -or -not (Test-TevaTrustedDirectory $path) -or (Get-TevaHash (Get-Acl -LiteralPath $path).Sddl) -ne $record.OriginalAcl){throw 'Stop or identity recheck failed'}
         [IO.Directory]::Move($path,$backup);$moved=$true;$record.Phase='OriginalPreserved';Write-TevaJson $tx $record
+        if(-not (Test-TevaWuaServiceIdentity $record.ServiceIdentity)){throw 'Service identity changed before start'}
         Start-Service wuauserv -ErrorAction Stop
         $session=New-Object -ComObject Microsoft.Update.Session;$search=$session.CreateUpdateSearcher();$search.Online=$true;$search.CanAutomaticallyUpgradeService=$false
         $r=$search.Search("IsInstalled=0 and IsHidden=0 and Type='Software'")
-        if($r.ResultCode -ne 2 -or -not (Test-TevaTrustedDirectory $path)){throw 'Configured online search or datastore recreation failed'}
+        if($r.ResultCode -ne 2 -or -not (Test-TevaWuaServiceIdentity $record.ServiceIdentity) -or -not (Test-TevaTrustedDirectory $path)){throw 'Configured online search or datastore recreation failed'}
         $null=$search.GetTotalHistoryCount();$record.Phase='OnlineSearchVerified';Write-TevaJson $tx $record;$success=$true
     }catch{$reason='Datastore rebuild error '+$_.Exception.HResult}
     finally{
         # Failed rebuild: keep both directories, restore original only if new path is a trusted directory and no servicing started.
         if($moved -and -not $success){
             try{
-                if(-not (Test-TevaWuaIdle)){throw 'Servicing became active'}
+                if(-not (Test-TevaWuaServiceIdentity $record.ServiceIdentity) -or -not (Test-TevaWuaIdle)){throw 'Service identity changed or servicing became active'}
                 $ctrl=Get-Service wuauserv -ErrorAction Stop;if($ctrl.Status -ne 'Stopped'){Stop-Service wuauserv -ErrorAction Stop;$ctrl.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(25))}
-                if((Get-TevaScmStatus 'wuauserv').State -ne 1 -or -not (Test-TevaTrustedDirectory $backup) -or (Get-TevaHash (Get-Acl -LiteralPath $backup).Sddl) -ne $record.OriginalAcl){throw 'Backup or service state changed'}
-                if(Test-Path -LiteralPath $path){if(-not (Test-TevaTrustedDirectory $path)){throw 'New datastore not trusted'};$failed=$path+'.TEVA-failed-'+[guid]::NewGuid().ToString('N');[IO.Directory]::Move($path,$failed);$record.FailedCandidate=$failed;Write-TevaJson $tx $record}
+                if(-not (Test-TevaWuaServiceIdentity $record.ServiceIdentity) -or (Get-TevaScmStatus 'wuauserv').State -ne 1 -or -not (Test-TevaTrustedDirectory $backup) -or (Get-TevaHash (Get-Acl -LiteralPath $backup).Sddl) -ne $record.OriginalAcl){throw 'Backup or service state changed'}
+                if(Test-Path -LiteralPath $path){if(-not (Test-TevaWuaServiceIdentity $record.ServiceIdentity) -or -not (Test-TevaTrustedDirectory $path)){throw 'New datastore or service identity not trusted'};$failed=$path+'.TEVA-failed-'+[guid]::NewGuid().ToString('N');[IO.Directory]::Move($path,$failed);$record.FailedCandidate=$failed;Write-TevaJson $tx $record}
+                if(-not (Test-TevaWuaServiceIdentity $record.ServiceIdentity) -or (Get-TevaScmStatus 'wuauserv').State -ne 1 -or -not (Test-TevaTrustedDirectory $backup) -or (Get-TevaHash (Get-Acl -LiteralPath $backup).Sddl) -ne $record.OriginalAcl -or (Test-Path -LiteralPath $path)){throw 'Service, original backup or destination changed before restoration'}
                 [IO.Directory]::Move($backup,$path);$record.Phase='OriginalRestored';Write-TevaJson $tx $record
             }catch{$record.Phase='RollbackRequired';Write-TevaJson $tx $record;$reason+='; original datastore retained or rollback requires review'}
         }
-        try{if($wasRunning -and (Get-TevaScmStatus 'wuauserv').State -eq 1){Start-Service wuauserv -ErrorAction Stop}}catch{$reason+='; original service runtime not restored';$record.Phase='RollbackRequired';Write-TevaJson $tx $record}
+        try{if(-not (Test-TevaWuaServiceIdentity $record.ServiceIdentity)){throw 'Service identity changed before runtime restoration'};if($wasRunning -and (Get-TevaScmStatus 'wuauserv').State -eq 1){Start-Service wuauserv -ErrorAction Stop}}catch{$reason+='; original service runtime not restored';$record.Phase='RollbackRequired';Write-TevaJson $tx $record}
     }
     if($record.Phase -eq 'RollbackRequired'){return New-TevaActionResult 'Uncertain' $reason}
     if($success){return New-TevaActionResult 'Executed' 'Original datastore retained; rebuilt datastore completed configured online search and history read; independent local probe follows'}

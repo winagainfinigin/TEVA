@@ -326,12 +326,12 @@ function Get-TevaObservation($Context){
             $s=Get-TevaService $name
             if(-not $s){New-TevaObservation $id 'Absent' 'Service absent';continue}
             if($s.Dll){continue} # Shared-host OS services are not MSI-owned standalone executables.
-            if($s.Status -eq 'Running'){New-TevaObservation $id 'Healthy' 'Service running; application function not yet established' '' @() 'Runtime';continue}
+            if($s.Status -eq 'Running'){New-TevaObservation $id 'Healthy' 'Service running; application function not yet established' '' @() 'Runtime' @{ServiceIdentity=$s.Identity};continue}
             if($s.Start -ne 2 -or $s.Trigger){continue}
             if($native.ExitCode -eq 0){continue}
             $v=Get-InstallerCandidate $Context $name
             if(-not $v){if($native.ExitCode -eq 0){continue};New-TevaObservation $id 'Unknown' 'Failed standalone service; exact per-machine MSI ownership not established; vendor-specific recovery may be required';continue}
-            $data=[pscustomobject]@{Product=$v.Owner.Id.Product;Package=$v.Owner.Id.Package;Version=$v.Owner.Id.Version;Hash=$v.Hash;Condition=$(if($v.PSObject.Properties['Condition']){$v.Condition}else{''})}
+            $data=[pscustomobject]@{Product=$v.Owner.Id.Product;Package=$v.Owner.Id.Package;Version=$v.Owner.Id.Version;Hash=$v.Hash;Condition=$(if($v.PSObject.Properties['Condition']){$v.Condition}else{''});ServiceIdentity=$s.Identity}
             if((-not (Test-TevaOperationPolicy $Context.Host 'Installer'))){New-TevaObservation $id 'Blocked' "MSI recovery policy not cleared: management $($Context.Host.Managed), Installer scope $($Context.Host.PolicyScopes.Installer); $($v.Reason)" $v.Fingerprint @() 'Runtime' $data;continue}
             if(-not $v.Path -and -not @($v.Urls).Count){New-TevaObservation $id 'Blocked' $v.Reason $v.Fingerprint @() 'Runtime' $data;continue}
             # A resident installer service process does not prove an active transaction. MSI serializes executions.

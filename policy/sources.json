@@ -28,7 +28,7 @@
       "Method": "msi.exact-source",
       "Ownership": "Registered product/service/component key path",
       "Trust": "Exact registered product/package/version/template, signed publisher, staged hash and embedded media",
-      "Discovery": "Registered local source or explicit directory",
+      "Discovery": "Registered local source, explicit directory, protected cache/service-directory or registered package payload lookup, and exact authenticated original acquired from registered official HTTPS or approved Microsoft catalog when authorized",
       "Executable": true
     },
     {
@@ -36,7 +36,7 @@
       "Method": "msi.online-source",
       "Ownership": "Exact installed per-machine service/MSI identity",
       "Trust": "Microsoft signature, exact package metadata, staged hash, restricted HTTPS hosts/no redirect",
-      "Discovery": "Registered machine MSI source list only",
+      "Discovery": "Registered machine MSI source list for HTTPS dispatch; independently acquired exact authenticated local payloads use msi.exact-source",
       "Executable": true
     },
     {

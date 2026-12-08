@@ -25,7 +25,7 @@ function Get-TevaCodeInfo([long]$Code,[ValidateSet('WinGet','HRESULT','Win32','M
     $category='UnmappedCode';if($known.ContainsKey($key)){$category=$known[$key]}
     [pscustomobject]@{Domain=$Domain;Hex=('0x'+$hex);Category=$category}
 }
-function Write-TevaJson([string]$Path,$Value,[switch]$PrivateFile) {
+function Write-TevaJson([string]$Path,$Value,[switch]$PrivateFile,[switch]$CreateOnly) {
     $tmp="$Path.$([guid]::NewGuid().ToString('N')).tmp"
     $phase='serialize'
     try {
@@ -39,7 +39,8 @@ function Write-TevaJson([string]$Path,$Value,[switch]$PrivateFile) {
         $phase='write and flush temporary file'
         try {$fs.Write($bytes,0,$bytes.Length);$fs.Flush($true)} finally {$fs.Dispose()}
         $phase='commit JSON'
-        if ([IO.File]::Exists($Path)) {
+        if ($CreateOnly) {[IO.File]::Move($tmp,$Path)}
+        elseif ([IO.File]::Exists($Path)) {
             # PowerShell can convert $null to an empty string for a .NET string parameter.
             # File.Replace requires a real null backup path when no backup is requested.
             # Preserve atomic replacement and the existing ACL; never delete then move.

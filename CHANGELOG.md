@@ -1,5 +1,12 @@
 # TEVA changelog
 
+## 1.5.0-rc6
+
+- Deterministic planner blocker precedence and issue-local invalid method refusal; locked worker dependency rechecks and failure-stage metadata.
+- Explicit, append-only conflict review for supported evidence-backed Maps and datastore states; historical machine/build/user and target checks; no new repair handler, no changes to method definitions or attempt-key formula.
+- Default best-effort report redaction, pending-method details, target-qualified historical summaries, rotating retention scan, task correlation metadata and current-only search corruption gating.
+- Datastore service identity rechecks and current documentation; RC6 PowerShell fixtures are shipped, not executed in the build environment. See docs/RC6-REVIEW.md.
+
 ## 1.5.0-rc5
 
 - Clarify the recommended post-run workflow throughout user guidance, terminal output and the shareable report: review/redact the Desktop TXT file, upload it to an AI assistant of the user's choice and request a concrete plan to fix remaining confirmed issues. No automatic upload or repair authorization is added.
