@@ -10,7 +10,10 @@ function Assert($Condition,[string]$Message){if(-not $Condition){throw "Assertio
 function Assert-Throws([scriptblock]$Code,[string]$Message){$threw=$false;try{& $Code|Out-Null}catch{$threw=$true};Assert $threw $Message}
 foreach($f in @(Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object Extension -in @('.ps1','.psm1','.psd1'))){
     $tokens=$null;$errors=$null;$ast=[System.Management.Automation.Language.Parser]::ParseFile($f.FullName,[ref]$tokens,[ref]$errors)
-    if($errors.Count){throw "Parse error $($f.FullName): $($errors|Out-String)"}
+    if($errors.Count){
+        foreach($e in $errors){Write-Host ('{0}:{1}:{2} [{3}] {4}' -f $f.FullName,$e.Extent.StartLineNumber,$e.Extent.StartColumnNumber,$e.ErrorId,$e.Message)}
+        throw "Parse error $($f.FullName)"
+    }
     Assert ($null -ne $ast) "parse $($f.Name)"
 }
 $modules=@(Read-TevaJson "$root/policy/modules.json");$ordered=@(Get-TevaModuleOrder $modules)

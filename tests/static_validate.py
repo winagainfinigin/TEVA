@@ -168,7 +168,18 @@ if pwsh:
     # Parse, never import or execute the runtime. Pass root via an environment variable.
     import os
     env=dict(os.environ,TEVA_PARSE_ROOT=str(ROOT))
-    script="$bad=0; Get-ChildItem -LiteralPath $env:TEVA_PARSE_ROOT -Recurse -File | Where-Object Extension -in '.ps1','.psm1','.psd1' | ForEach-Object { $t=$null;$e=$null;$null=[System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$t,[ref]$e); if($e.Count){$bad+=$e.Count; $e | Out-Host} }; if($bad){exit 1}; exit 0"
+    script="""$bad=0
+Get-ChildItem -LiteralPath $env:TEVA_PARSE_ROOT -Recurse -File | Where-Object Extension -in '.ps1','.psm1','.psd1' | ForEach-Object {
+    $path=$_.FullName
+    $t=$null;$e=$null
+    $null=[System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$t,[ref]$e)
+    foreach($err in $e){
+        $bad++
+        Write-Host ('{0}:{1}:{2} [{3}] {4}' -f $path,$err.Extent.StartLineNumber,$err.Extent.StartColumnNumber,$err.ErrorId,$err.Message)
+    }
+}
+if($bad){exit 1}
+exit 0"""
     subprocess.run([pwsh,'-NoProfile','-NonInteractive','-Command',script],env=env,check=True,timeout=120)
     print('PASS: native PowerShell parser; no Windows behavior verified')
 else:

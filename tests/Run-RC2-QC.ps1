@@ -45,7 +45,7 @@ $r=Get-TevaEventEvidence $false -Discover {'Vendor/Trace';'Vendor/A';'Vendor/B'}
 Assert-RC2 ($r.EnabledChannelReadAttempts -eq 1 -and 'Vendor/Trace' -notin $tracker.Read -and $r.Channels.Count -gt 1 -and $r.NextChannelCursor -ne $r.ChannelCursor) 'excluded and disabled metadata does not consume read budget'
 function New-TaskEvent([long]$Record,[string]$Path){
     $ev=[pscustomobject]@{ProviderName='Microsoft-Windows-TaskScheduler';Id=203;Version=0;Level=2;RecordId=$Record;TimeCreated=[datetime]::UtcNow.AddSeconds($Record);TaskPath=$Path}
-    $ev|Add-Member ScriptMethod ToXml {return ('<Event><EventData><Data Name="TaskName">'+$this.TaskPath+'</Data><Data Name="ResultCode">2147942402</Data></EventData></Event>')
+    $ev|Add-Member ScriptMethod ToXml {return ('<Event><EventData><Data Name="TaskName">'+$this.TaskPath+'</Data><Data Name="ResultCode">2147942402</Data></EventData></Event>')}
     return $ev
 }
 $readTasks={param($n,$s,$l) if($n -eq 'Microsoft-Windows-TaskScheduler/Operational'){New-TaskEvent 2 '\Fixture\First';New-TaskEvent 1 '\Fixture\Second'}}
