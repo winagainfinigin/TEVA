@@ -43,35 +43,197 @@ TEVA does not run DISM or SFC, clear or enable event logs, force-enable devices,
 - Local fixed NTFS ProgramData storage with suitable security permissions. Internet access is optional for supported online recovery routes.
 - No Python or other external runtime required on the target computer. Windows Server, WinPE and unsupported/emulated hosts are outside the intended scope.
 
-## Quick start
+## Download, verify and run
 
-Download the release ZIP, verify its separately supplied SHA-256 and extract to a fresh local directory. A matching hash establishes integrity against the supplied digest, not publisher identity. Respect organizational execution/signing policy. Open native PowerShell as Administrator in that directory:
+1. Download the ZIP for a release candidate from [GitHub Releases](https://github.com/winagainfinigin/TEVA/releases). Prefer a package with a separately published SHA-256 checksum and commit provenance. GitHub's automatically generated source-code archives are not independently qualified release artifacts.
+2. Verify the ZIP against the matching published SHA-256. For example, in PowerShell, replace the path with the actual downloaded file:
+
+   ```powershell
+   Get-FileHash -LiteralPath 'C:\Downloads\TEVA-1.5.0-rc5.zip' -Algorithm SHA256
+   ```
+
+   Compare the entire hash with the published checksum. A match proves consistency with the supplied digest, not publisher identity, Authenticode signing or runtime safety. If the hash or source verification fails, stop; do not regenerate the manifest just to make a downloaded package pass.
+3. Extract to a fresh local directory, not the private state directory. Keep all extracted files and subdirectories together. Open native Windows PowerShell as Administrator and navigate to the extracted directory (adjust the example path):
+
+   ```powershell
+   Set-Location -LiteralPath 'C:\Tools\TEVA'
+   ```
+
+4. Check the source manifest before assessing the computer. The verification mode does not initialize private state or require elevation, but must be run on Windows:
+
+   ```powershell
+   powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode VerifyRelease
+   ```
+
+   The process-scoped execution-policy option does not change machine-wide policy. Respect organizational signing and execution restrictions. If PowerShell 7 is installed, replace `powershell.exe` with `pwsh.exe` for the launcher; component workers still use native Windows PowerShell 5.1.
+5. Start with diagnostics:
+
+   ```powershell
+   powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1
+   ```
+
+   This is the same as explicitly selecting `-Mode Diagnostics`. It authorizes no component repair, but writes framework state and reports and performs ordinary subsystem probes. Review the terminal output and desktop report. Back up and qualify the relevant repair path on a disposable, restorable Windows system before allowing mutations.
+
+## All execution modes
+
+| Mode | Purpose and authorization |
+|---|---|
+| `Diagnostics` (default) | Assess and recommend; no ordinary repair or journal reconciliation. |
+| `Repair` | Standard automatic repairs only, unless deep authorization is added explicitly. |
+| `DeepRepair` | Standard and deep methods, subject to evidence, dependency, policy and retry gates. Separate opt-ins remain separate. |
+| `TargetedRepair -Target <module>` | Restrict repair planning and targeted investigations to named subsystems. General component probes still run. |
+| `Verify` | Re-observe and reconcile supported journal states without ordinary repairs. |
+| `Resume` | Explicit standard repair continuation and reconciliation. Deep methods require separate authorization. |
+| `Recovery` | Reconciliation; narrow Maps rollback only when an explicit valid attempt key is supplied. |
+| `VerifyRelease` | Source integrity check before state initialization. |
+
+Run one command at a time, from the extracted directory. Active repair modes can modify Windows; a command example is not a recommendation to repair an otherwise healthy computer.
+
+**Diagnostics explicitly:**
 
 ```powershell
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode VerifyRelease
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Diagnostics
 ```
 
-The second command runs diagnostics, without authorizing component repair. It still creates private state, reports and ordinary probe side effects. Review the report and qualify relevant methods on a disposable, restorable Windows system before explicitly authorizing changes:
+**Standard automatic repair:**
 
 ```powershell
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Repair
 ```
 
-## Modes and controls
+**Advanced automatic repair (deep methods enabled):**
 
-| Mode | Purpose |
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode DeepRepair
+```
+
+**Repair a selected subsystem:**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode TargetedRepair -Target Services
+```
+
+For several targets, use `-Command` to pass a real PowerShell array to the script rather than relying on Windows PowerShell's `-File` array argument handling:
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "& '.\Invoke-TEVA.ps1' -Mode TargetedRepair -Target @('Services','Installer')"
+```
+
+Valid targets: `Services`, `EventLog`, `KnownFolders`, `Installer`, `Defender`, `DNS`, `Counters`, `WMI`, `AppxStore`, `WindowsUpdate`, `Firewall`, `Search`, `Tasks`, `Storage`, `Platform`, `Drivers`. A target does not guarantee that a repair exists or qualifies. Selecting Firewall or Platform does not authorize an invented repair method.
+
+**Verify previous attempts without ordinary repairs:**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Verify
+```
+
+**Resume active standard repair after reviewing previous outcomes:**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Resume
+```
+
+**Recovery assessment and journal reconciliation:**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Recovery
+```
+
+Verify and Recovery can update framework journal state; they are not a general undo mechanism. See [recovery](docs/RECOVERY.md) before using Resume or rollback. Do not clear history to force a retry or terminate a running mutation worker.
+
+## Optional parameters and examples
+
+All launcher parameters are listed below. Switches are off by default unless implied by the selected mode; limits and the DNS test name have explicit defaults.
+
+| Parameter | Meaning |
 |---|---|
-| `Diagnostics` (default) | Assess and recommend; no ordinary repair or journal reconciliation |
-| `Repair` | Authorize standard automatic repair methods |
-| `DeepRepair` | Explicitly authorize standard and deep methods |
-| `TargetedRepair -Target <module>` | Restrict repairs to selected subsystems; prerequisites still assessed |
-| `Verify` | Re-observe and reconcile supported journal states without ordinary repair |
-| `Resume` | Explicit standard repair continuation |
-| `Recovery` | Reconcile; only an explicit valid `-UndoMapsAttempt <key>` authorizes narrow Maps rollback |
-| `VerifyRelease` | Verify release integrity before state initialization |
+| `-Mode` | Execution mode (default `Diagnostics`). |
+| `-Target` | One or more of the 16 supported subsystem names; required for TargetedRepair. |
+| `-AuthorizeDeepRepairs` | Explicit deep authorization in an active mode; equivalent in scope to the deep portion of DeepRepair. |
+| `-Conservative` | Prohibit deep methods. Conflicts with DeepRepair and AuthorizeDeepRepairs. |
+| `-AllowSearchCatalogReset` | Separate permission for a qualifying search catalog reset; indexing may need to rebuild. |
+| `-AllowRetiredMapsMitigation` | Separate permission for qualifying retired-Maps startup mitigation, not a functional repair. |
+| `-UndoMapsAttempt` | In Recovery mode only, specify the real 64-hex key of a recorded Maps mitigation for guarded rollback. |
+| `-Offline` | Restrict framework-initiated online recovery. Not an OS-level network block. |
+| `-SkipEventHistory` | Skip optional event sampling; independent component checks still run. |
+| `-NoDesktopReport` | Do not export the shareable Desktop text report. Private reports remain. |
+| `-MsiSourceDirectory` | Supply a local directory containing candidate original MSI files; normal identity and trust gates still apply. |
+| `-AppxPackageName` | Supply a specific package name (not a wildcard or arbitrary package path). |
+| `-DnsTestName` | DNS probe name; defaults to `www.microsoft.com`. |
+| `-MaxPasses` | Convergence pass limit, 1-5 (default 5). |
+| `-MaxActions` | Attempt budget, 1-30 (default 30). Does not guarantee that many actions. |
+| `-RefreshPackageDiscovery` | Recheck a negative catalog-discovery cache where online discovery is otherwise authorized; does not override failed-attempt tracking. |
+| `-KeepPrivateMsiLog` | Retain the private verbose MSI log for an eligible executed installer action; may contain sensitive data. Does not force another installation. |
+| `-PruneInactiveWorkerTemps` | Optional restricted removal of eligible prior-boot empty worker directories in an active run with no pending journal work. Not general cleanup. |
+| `-ExpectedManifestHash` | Independently obtained SHA-256 of SOURCE-SHA256SUMS.txt, checked in addition to file hashes. |
 
-`-AuthorizeDeepRepairs` opts into deep methods in active modes; `-Conservative` prohibits deep methods and conflicts with deep authorization. `-AllowSearchCatalogReset` and `-AllowRetiredMapsMitigation` are separate permissions. `-Offline` restricts framework-initiated online recovery (Windows services may still use their configured network resources). `-SkipEventHistory` disables optional event collection. `-MsiSourceDirectory`, `-AppxPackageName` and `-DnsTestName` supply specific diagnostic/recovery inputs. Limits are five passes and 30 actions by default; a lower `-MaxPasses` or `-MaxActions` is supported. Other optional controls: `-RefreshPackageDiscovery`, `-KeepPrivateMsiLog`, `-PruneInactiveWorkerTemps`, `-NoDesktopReport`. See [recovery](docs/RECOVERY.md) before using active or rollback modes.
+**Diagnostics without optional Event Viewer collection, online recovery or Desktop export:**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Diagnostics -Offline -SkipEventHistory -NoDesktopReport
+```
+
+**Explicitly conservative repair with a smaller budget:**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Repair -Conservative -MaxPasses 1 -MaxActions 1
+```
+
+**Targeted deep authorization (does not grant unrelated opt-ins):**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode TargetedRepair -Target WMI -AuthorizeDeepRepairs
+```
+
+**Local original MSI source discovery without framework online acquisition:**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Diagnostics -Offline -MsiSourceDirectory 'C:\Recovery\MSI'
+```
+
+For an independently qualified installer problem, change Diagnostics to `TargetedRepair -Target Installer` to authorize standard installer actions; use `-AuthorizeDeepRepairs` only if the applicable deep method is explicitly intended. Do not download arbitrary MSI files or override signature or product-identity checks.
+
+**Refresh online installer discovery and retain any new private MSI action log (active, not diagnostics):**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode TargetedRepair -Target Installer -AuthorizeDeepRepairs -RefreshPackageDiscovery -KeepPrivateMsiLog
+```
+
+A failed equivalent installer payload remains suppressed. Error 1603 alone is not a cause diagnosis. This command is not a recommendation to retry a previously failed installation.
+
+**Specific AppX or DNS diagnostic inputs:**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Diagnostics -AppxPackageName Microsoft.WindowsStore
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Diagnostics -DnsTestName www.microsoft.com
+```
+
+**Explicit search or retired Maps permissions (active; use only after confirming need):**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode TargetedRepair -Target Search -AuthorizeDeepRepairs -AllowSearchCatalogReset
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode TargetedRepair -Target Services -AuthorizeDeepRepairs -AllowRetiredMapsMitigation
+```
+
+**Guarded Maps rollback, using the actual Mitigated attempt key from the private report:**
+
+```powershell
+$key = Read-Host 'Enter the recorded 64-hex Maps mitigation attempt key'
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Recovery -UndoMapsAttempt $key
+```
+
+**Optional restricted worker-temp pruning (active mode also authorizes standard repairs):**
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode Repair -PruneInactiveWorkerTemps
+```
+
+**Verify against an independently obtained manifest hash:**
+
+```powershell
+$manifestHash = Read-Host 'Enter the independently supplied SHA-256 of SOURCE-SHA256SUMS.txt'
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode VerifyRelease -ExpectedManifestHash $manifestHash
+```
 
 ## Reports and optional AI-assisted troubleshooting
 
@@ -80,6 +242,23 @@ After a completed diagnostic or repair run, TEVA creates **one plain-text report
 You can upload this report to an AI assistant of your choice, or paste the terminal output, to get help understanding findings, separating real faults from evidence gaps and researching appropriate fixes. Include the symptoms you are actually experiencing. AI suggestions may be incorrect; verify them against authoritative documentation and do not run commands blindly. TEVA does not send reports to any AI provider.
 
 Private state, full reports, logs, verified runtime stages and durable repair history are stored under `%ProgramData%\TEVA-State` (normally `C:\ProgramData\TEVA-State`). They are not written to Program Files by TEVA's state/report system. An explicitly authorized application repair may still change the application's own installation files. Do not share the private state tree or delete its ledger. For upgrades from older versions, RC5 copies validated journal records and selected historical reports to the new root while retaining the original state unchanged. Do not run older versions afterward or delete either history; see [migration and recovery](docs/RECOVERY.md).
+
+## Interpreting results and troubleshooting
+
+| Result | Meaning / next step |
+|---|---|
+| `Healthy` | A scoped check passed. Read its evidence grade (inventory, configuration, runtime, scoped function), not a whole-system health guarantee. |
+| `Preserved` / `Absent` / `Historical` | Deliberately unchanged, not present, or historical evidence. These are not automatically faults. |
+| `Fault` | A specific scoped fault was established; a supported and authorized repair may still be unavailable. |
+| `Blocked` / `Unknown` | An eligibility gate or missing/inconclusive evidence prevents a stronger conclusion. Do not treat these as proven corruption. |
+| `Verified` / `ObservedHealthy` | An attempted action was independently verified at its scoped postcondition, or later evidence shows the scoped observation healthy. These do not establish permanent recovery. |
+| `Failed` / `PreviouslyAttemptedEquivalentPayload` | An attempt failed or an equivalent prior payload is suppressed. Investigate its underlying cause rather than resetting the ledger. |
+| `PendingReconciliation` | Prior work remains unresolved. Preserve state and use the documented Verify/Recovery path. |
+| `DiagnosticsComplete` | The diagnostic assessment ended, not a guarantee that everything passed. |
+| `Unresolved_NoEligibleImplementedMethod` | There are remaining issues or limitations, but no implemented qualifying repair was dispatched. Review the recommendations. |
+| `Partial` event history | Collection was bounded or incomplete. Missing events do not prove the problem stopped. |
+
+If release verification fails, obtain an intact copy of the correct release. If the Desktop report cannot be created, use the terminal output or private SUMMARY.txt. If state access, migration, a previous worker or an unresolved journal prevents launch, preserve both old and new state and follow [recovery](docs/RECOVERY.md). Never upload the entire state directory to a public issue or AI service. Do not lower Windows protections just to make an inconclusive diagnostic succeed.
 
 ## Development, testing and license
 
