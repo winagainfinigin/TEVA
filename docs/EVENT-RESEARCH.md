@@ -58,3 +58,7 @@ The engine does not download documentation or execute instructions from logs. On
 ## RC2
 
 The enabled-channel read budget excludes disabled and analytic/debug metadata; Security is never queried. Rotation advances the supplemental channel offset using a prior accepted event sample, with fixed priority channels first. Record/time limits still apply; a busy priority set can consume the budget. Up to 24 hashed structured subjects and numeric codes per group are retained for TaskScheduler, Store and Install-Agent. Counts remain grouped by channel/provider/ID/version/severity, and subject coverage is separately marked limited. No signature alone authorizes mutation.
+
+## Applying event research to your own computer
+
+Upload the reviewed/redacted Desktop `TEVA-Report-*.txt` to your favorite AI assistant and describe the symptoms. Ask it to distinguish historical or inconclusive events from confirmed current faults and provide a step-by-step plan for resolving the latter, using authoritative references. See [the README prompt](../README.md#reports-and-optional-ai-assisted-troubleshooting). Never infer a fix solely from an event ID or share raw event messages containing private data.

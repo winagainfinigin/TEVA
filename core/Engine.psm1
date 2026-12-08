@@ -317,16 +317,17 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
     }catch{$lines+='  Advisory generation unavailable; repair outcome and journal are unchanged.'}
     $lines|Set-Content -LiteralPath (Join-Path $run 'SUMMARY.txt') -Encoding UTF8
     $lines|Write-Host;Write-Host "Private report directory: $run"
-    Write-Host 'You can paste the terminal summary into your preferred AI assistant for help interpreting findings. Review and redact private details first.'
     if(-not ($Options.PSObject.Properties['NoDesktopReport'] -and $Options.NoDesktopReport)){
         try{
             $desktop=[Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory)
             $share=@(ConvertTo-TevaShareText $lines $report $afterEvents $during)
             $sharePath=Write-TevaDesktopReport $desktop $id $share
-            Write-Host "Desktop report for optional AI upload: $sharePath"
-            Write-Host 'Review and redact the report before uploading it. TEVA does not send it anywhere.'
-        }catch{Write-Warning 'Desktop export unavailable or incomplete. Private report retained; use terminal summary or private SUMMARY.txt. No repair outcome changed.'}
-    }else{Write-Host 'Desktop report disabled by request.'}
+            Write-Host "Desktop TXT report: $sharePath"
+            Write-Host 'RECOMMENDED NEXT STEP: Review and redact the Desktop TXT report, then upload it to your favorite AI assistant.'
+            Write-Host 'Describe your symptoms and ask for step-by-step instructions to fix remaining confirmed issues. Use the suggested prompt inside the report.'
+            Write-Host 'Verify AI advice before running commands. Upload only reviewed text, never private TEVA-State. TEVA does not send anything automatically.'
+        }catch{Write-Warning 'Desktop export unavailable or incomplete. Private report retained. Paste reviewed terminal output or selected SUMMARY.txt text into your favorite AI assistant and ask for a safe step-by-step repair plan. No repair outcome changed.'}
+    }else{Write-Host 'Desktop report disabled by request. Optionally paste reviewed terminal output into your favorite AI assistant and ask how to fix remaining confirmed issues.'}
     return $report
 }
 Export-ModuleMember -Function Resolve-TevaEventResult,Get-TevaOptionalEvents,Get-TevaEventHints,Invoke-TevaFramework,Invoke-TevaConvergence,Get-TevaSnapshot,Read-TevaLedger,Save-TevaEntry

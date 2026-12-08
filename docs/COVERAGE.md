@@ -46,3 +46,7 @@ Report-only recommendations supplement the existing 22 method definitions. No ne
 ## RC4
 
 All existing method definitions are unchanged. Default Diagnostics authorizes no component repair; active standard modes exclude deep methods unless explicitly authorized. Task enumeration that reaches its cap reports incomplete coverage (Unknown), not a new component fault.
+
+## Help with issues outside automatic repair coverage
+
+After a completed run, review/redact the Desktop `TEVA-Report-*.txt`, upload it to your favorite AI assistant and ask for step-by-step fixes for the remaining confirmed issues, including those outside TEVA automatic repair coverage. Ask for read-only checks where the evidence is incomplete. See [the README prompt](../README.md#reports-and-optional-ai-assisted-troubleshooting). Verify the advice before acting; do not treat a missing implementation, historical event or inconclusive check as proof of a defect.

@@ -2,6 +2,8 @@
 
 ## 1.5.0-rc5
 
+- Clarify the recommended post-run workflow throughout user guidance, terminal output and the shareable report: review/redact the Desktop TXT file, upload it to an AI assistant of the user's choice and request a concrete plan to fix remaining confirmed issues. No automatic upload or repair authorization is added.
+
 - Rewrite the README around actual capabilities, quick start, limits and AI-assisted troubleshooting. Historical releases remain documented below and in the reviews.
 - Create one review-before-sharing Desktop text report per completed run; no external submission. Include terminal summary, scoped observations and bounded sampled event metadata; retain private detail separately. Add -NoDesktopReport.
 - Relocate private state and runtime staging to secured ProgramData. Copy validated terminal journals and selected reports without writing to the previous Program Files root; preserve old state and reject changed prior history. Retain the shared bootstrap mutex and repair identities.

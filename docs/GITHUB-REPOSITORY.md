@@ -24,6 +24,8 @@ After validating the actual commit, tag `v1.5.0-rc5`. The release workflow invok
 
 Use `python tools/build_release.py <outside-source-path>/TEVA-1.5.0-rc5.zip` to regenerate the manifest from a clean tree. Do not edit the manifest manually. The archive root is flat so that Invoke-TEVA.ps1 is directly accessible after extraction. Only explicitly allowed repository metadata is included; none is staged as elevated runtime.
 
+User-facing release notes should direct users to review/redact the Desktop `TEVA-Report-*.txt` after a completed run, upload the reviewed file to their favorite AI assistant and ask for step-by-step fixes for remaining confirmed issues. Link to [the README prompt](../README.md#reports-and-optional-ai-assisted-troubleshooting). This is an optional, manual workflow; no AI provider is integrated into TEVA.
+
 Suggested repository description: Experimental Windows 10/11 event analysis and evidence-supported repair utility with preservation-first journals and advisory next steps.
 
 Repository audit, 2026-12-07: published RC5 source at commit `58e4402f69d8b8535b8fdb4d4e812e59e776f359` contained three LF-normalized historical CSV files with stale manifest checksums. The distribution correction restores their original bytes; do not normalize historical CSV files or edit their checksums to accept unintended changes. The recorded validation and package runs failed, and their job lists were empty; the exact hosted failure cause was not established. Do not add passing badges until actual checks succeed on the corrected commit. Native client qualification remains opt-in on disposable Windows systems, never on an unmarked production or self-hosted runner.

@@ -6,6 +6,8 @@ Unlike tools that rely exclusively on Event Viewer, TEVA independently examines 
 
 **Experimental software:** TEVA is an independently developed project intended for personal use, exploration and troubleshooting, not a production-grade repair solution. It is unsigned; compatibility and repair effectiveness vary. Use it at your discretion, keep a recoverable backup and understand the consequences before authorizing repairs. Diagnostics is the default. This release candidate is not qualified for general Windows deployment.
 
+**Recommended next step after every completed run:** Find the `TEVA-Report-*.txt` file on your Windows Desktop, review it for sensitive information, and upload it to your favorite AI assistant. Ask it to explain the findings and give you step-by-step instructions for fixing any remaining confirmed issues. See [how to use your report with AI](#reports-and-optional-ai-assisted-troubleshooting). This is optional; TEVA itself does not use or contact AI services.
+
 ## What TEVA does
 
 - **Analyze events:** Sample critical, error and warning records across available channels, identify provider-specific patterns, compare previous samples and correlate relevant component evidence. Collection is bounded; absence from a sample is not proof that an event stopped occurring.
@@ -72,7 +74,8 @@ TEVA does not run DISM or SFC, clear or enable event logs, force-enable devices,
    powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1
    ```
 
-   This is the same as explicitly selecting `-Mode Diagnostics`. It authorizes no component repair, but writes framework state and reports and performs ordinary subsystem probes. Review the terminal output and desktop report. Back up and qualify the relevant repair path on a disposable, restorable Windows system before allowing mutations.
+   This is the same as explicitly selecting `-Mode Diagnostics`. It authorizes no component repair, but writes framework state and reports and performs ordinary subsystem probes. Review the terminal output and Desktop report. Back up and qualify the relevant repair path on a disposable, restorable Windows system before allowing mutations.
+6. **Upload the Desktop TXT report to your favorite AI assistant.** Open the exact `TEVA-Report-*.txt` path printed in the terminal, review/redact the file, attach it in your AI chat, describe your symptoms and ask what you need to do to fix any remaining confirmed problems. Use the [copy-ready prompt below](#reports-and-optional-ai-assisted-troubleshooting). Repeat this step with the new report after an authorized repair run to understand what changed. Verify the AI advice before taking action.
 
 ## All execution modes
 
@@ -87,7 +90,7 @@ TEVA does not run DISM or SFC, clear or enable event logs, force-enable devices,
 | `Recovery` | Reconciliation; narrow Maps rollback only when an explicit valid attempt key is supplied. |
 | `VerifyRelease` | Source integrity check before state initialization. |
 
-Run one command at a time, from the extracted directory. Active repair modes can modify Windows; a command example is not a recommendation to repair an otherwise healthy computer.
+Run one command at a time, from the extracted directory. Active repair modes can modify Windows; a command example is not a recommendation to repair an otherwise healthy computer. After any completed assessment or repair, upload the reviewed Desktop TXT report to your favorite AI assistant for a tailored repair plan; `VerifyRelease` does not create a troubleshooting report.
 
 **Diagnostics explicitly:**
 
@@ -257,7 +260,21 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps
 
 After a completed diagnostic or repair run, TEVA creates **one plain-text report** on the Desktop of the account running PowerShell: `TEVA-Report-<run-id>-<suffix>.txt`. It contains the terminal summary, recommendations, final observation reasons and bounded event group/comparison metadata. The terminal prints its exact location. No separate files or ZIP are needed for this shareable report. The export omits raw event messages, raw installer logs, internal journal data and full host snapshots. Reason text and software names may still contain private context; review and redact before sharing. If the Desktop is unavailable, unsafe or redirected through a reparse point, use the terminal summary or private `SUMMARY.txt`. Use `-NoDesktopReport` to opt out. An alternate administrator account has its own Desktop.
 
-You can upload this report to an AI assistant of your choice, or paste the terminal output, to get help understanding findings, separating real faults from evidence gaps and researching appropriate fixes. Include the symptoms you are actually experiencing. AI suggestions may be incorrect; verify them against authoritative documentation and do not run commands blindly. TEVA does not send reports to any AI provider.
+### How to use the Desktop report to fix remaining problems
+
+**Uploading the TXT file is the recommended follow-up to a TEVA run.** TEVA automatically handles only eligible, implemented repairs; an AI assistant can help interpret the remaining findings and research manual troubleshooting steps specific to your Windows computer.
+
+1. Find `TEVA-Report-<run-id>-<suffix>.txt` on your Desktop, using the exact path printed at the end of the run. Use the report from the run you want reviewed, not an older report.
+2. Open the TXT file and review it for names, paths, identifiers, or other sensitive details. Redact a copy if necessary. Never upload the private TEVA-State directory, raw logs, recovery keys, or credentials.
+3. Open your favorite AI assistant (such as ChatGPT, Claude, Gemini, Copilot, or another assistant that accepts text files) and attach the reviewed TXT file. If attachments are unavailable, paste the reviewed text into the chat. If the Desktop export failed or was disabled, use the reviewed terminal summary or private `SUMMARY.txt` instead.
+4. Explain what is actually wrong with your computer, when it happens, and what you have already tried. Paste the following prompt to request a concrete repair plan:
+
+   > Analyze this TEVA report and my actual symptoms. Tell me which problems are confirmed, which are historical or inconclusive, which have already been repaired, and which still need attention. Give me a prioritized, step-by-step plan for fixing the remaining confirmed problems on my Windows version. Start with read-only checks where evidence is missing. Explain each proposed command, its risks and prerequisites, how to verify the result, and how to recover if it fails. Do not recommend repeating a failed repair without new evidence, bypassing TEVA safeguards, or making changes to healthy components. Say when no repair is needed.
+
+5. Review the suggested steps against authoritative documentation, confirm they apply to your actual Windows build and symptoms, and perform only the steps you understand and authorize. Ask for additional read-only diagnostics when the report does not establish a cause. AI recommendations can be wrong; a warning or historical event does not necessarily require a fix.
+6. After making an appropriate change, run TEVA again (start with Diagnostics or use the documented Verify/Recovery modes for pending journal work). Upload the new reviewed TXT file to the same AI conversation, ask it to compare the results, and independently test the original symptom. Do not repeatedly run failed repairs or delete the repair history.
+
+This workflow is voluntary and provider-independent. TEVA never uploads the report automatically, executes AI-generated instructions, or requires an AI account. Review the chosen provider's privacy/data-handling settings and any organizational policy before sharing. If the report contains insufficient evidence, the AI should recommend further investigation rather than invent a fix.
 
 Private state, full reports, logs, verified runtime stages and durable repair history are stored under `%ProgramData%\TEVA-State` (normally `C:\ProgramData\TEVA-State`). They are not written to Program Files by TEVA's state/report system. An explicitly authorized application repair may still change the application's own installation files. Do not share the private state tree or delete its ledger. For upgrades from older versions, RC5 copies validated journal records and selected historical reports to the new root while retaining the original state unchanged. Do not run older versions afterward or delete either history; see [migration and recovery](docs/RECOVERY.md).
 
@@ -276,7 +293,7 @@ Private state, full reports, logs, verified runtime stages and durable repair hi
 | `Unresolved_NoEligibleImplementedMethod` | There are remaining issues or limitations, but no implemented qualifying repair was dispatched. Review the recommendations. |
 | `Partial` event history | Collection was bounded or incomplete. Missing events do not prove the problem stopped. |
 
-If release verification fails, obtain an intact copy of the correct release. If the Desktop report cannot be created, use the terminal output or private SUMMARY.txt. If state access, migration, a previous worker or an unresolved journal prevents launch, preserve both old and new state and follow [recovery](docs/RECOVERY.md). Never upload the entire state directory to a public issue or AI service. Do not lower Windows protections just to make an inconclusive diagnostic succeed.
+If release verification fails, obtain an intact copy of the correct release. For remaining issues, upload the reviewed Desktop TXT report to your favorite AI assistant and request a prioritized, evidence-supported fix plan as described above. If the Desktop report cannot be created, paste the reviewed terminal output or selected private SUMMARY.txt text into the AI chat instead. If state access, migration, a previous worker or an unresolved journal prevents launch, preserve both old and new state and follow [recovery](docs/RECOVERY.md). Never upload the entire state directory to a public issue or AI service. Do not lower Windows protections just to make an inconclusive diagnostic succeed.
 
 ## Development, testing and license
 

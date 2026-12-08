@@ -44,7 +44,9 @@ function ConvertTo-TevaShareText([string[]]$Summary,$Report,$Events,$Comparison)
     # Explicit field selection; no raw Data, full host snapshot, journal, tokens or event text.
     'TEVA troubleshooting report - review before sharing'
     'Experimental utility. Evidence is bounded; a passing check is not a whole-system health certificate.'
-    'Suggested AI prompt: Review this report, distinguish confirmed faults from historical events and evidence gaps, and suggest the safest verified next steps. Do not assume a repair is needed.'
+    'RECOMMENDED NEXT STEP: Review and redact this Desktop TXT file, then upload it to your favorite AI assistant and describe your actual symptoms.'
+    'Ask the AI for step-by-step instructions to fix remaining confirmed issues. Verify its advice before executing commands. Never upload private TEVA-State, raw logs, credentials or recovery keys.'
+    'Suggested AI prompt: Analyze this TEVA report and my actual symptoms. Tell me which problems are confirmed, which are historical or inconclusive, which have already been repaired, and which still need attention. Give me a prioritized, step-by-step plan for fixing the remaining confirmed problems on my Windows version. Start with read-only checks where evidence is missing. Explain each proposed command, its risks and prerequisites, how to verify the result, and how to recover if it fails. Do not recommend repeating a failed repair without new evidence, bypassing TEVA safeguards, or making changes to healthy components. Say when no repair is needed.'
     ''
     "Windows build $($Report.Host.Build).$($Report.Host.UBR); edition $($Report.Host.Edition); architecture $($Report.Host.Architecture); management $($Report.Host.Managed)"
     $Summary
@@ -69,7 +71,7 @@ function ConvertTo-TevaShareText([string[]]$Summary,$Report,$Events,$Comparison)
         if($changed.Count -gt 100){"Omitted $($changed.Count-100) comparison candidates."}
     }
     ''
-    'No data was submitted to any AI service by TEVA. Review and redact before sharing; include your actual symptoms and relevant context.'
+    'No data was submitted to any AI service by TEVA. Upload is optional. After an appropriate change, run TEVA again and compare the new reviewed report with the previous one; verify the original symptom independently.'
 }
 function Write-TevaDesktopReport([string]$Desktop,[string]$RunId,[string[]]$Lines){
     # Desktop is user-controlled, never trusted for execution. Create a unique text file only;

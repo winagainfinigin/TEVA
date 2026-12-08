@@ -6,7 +6,7 @@ labels: []
 body:
    - type: markdown
      attributes:
-       value: "Do not upload raw TEVA state, event logs, private paths, account identifiers, credentials, keys or package payloads. For security issues see SECURITY.md."
+       value: "For ordinary Windows troubleshooting, review and redact the Desktop TEVA-Report-*.txt, upload it privately to your favorite AI assistant, and ask for step-by-step fixes for remaining confirmed issues. Verify its advice. Report reproducible TEVA defects here with sanitized excerpts only. Do not upload raw TEVA state, event logs, private paths, account identifiers, credentials, keys or package payloads. For security issues see SECURITY.md."
    - type: input
      id: version
      attributes:

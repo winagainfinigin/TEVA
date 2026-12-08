@@ -23,7 +23,7 @@ TEVA 1.5.0-rc1 imports a report-only history comparator; sampled event metadata 
 
 ## RC5 state and export
 
-The launcher uses the Windows CommonApplicationData known folder and validates ancestor security and local fixed NTFS storage before creating an explicitly protected root. Previous Program Files state is read only; selected history and the exact terminal ledger are copied to a private staging root and published only after verification. Old source is retained; old release use is prohibited and detected on subsequent launch by its journal/lease stamp where possible. See RECOVERY.md for fail-closed limits. Completed runs write one Desktop text export; the export is report-only and never consumed as runtime input.
+The launcher uses the Windows CommonApplicationData known folder and validates ancestor security and local fixed NTFS storage before creating an explicitly protected root. Previous Program Files state is read only; selected history and the exact terminal ledger are copied to a private staging root and published only after verification. Old source is retained; old release use is prohibited and detected on subsequent launch by its journal/lease stamp where possible. See RECOVERY.md for fail-closed limits. Completed runs write one Desktop text export (unless disabled or unavailable); the export is report-only and never consumed as runtime input. The recommended user follow-up is to review/redact the Desktop TXT file, upload it to a favorite AI assistant and request a prioritized plan for fixing remaining confirmed faults. This is optional, external to the runtime and does not authorize or dispatch repairs. See [README](../README.md#reports-and-optional-ai-assisted-troubleshooting) for the complete workflow.
 
 ## RC2
 

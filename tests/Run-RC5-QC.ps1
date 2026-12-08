@@ -12,6 +12,7 @@ $text=$lines -join "`n"
 Assert-RC5 ($text -match 'fixture summary' -and $text -match 'dns.fixture' -and $text -match 'NewerSampleCandidate') 'summary, observation and event candidate included'
 Assert-RC5 ($text -notmatch 'private-(machine|user|data|event)-marker') 'raw payload and identifiers omitted'
 Assert-RC5 ($text -match 'Omitted 1 event groups' -and @($lines|Where-Object {$_ -match 'sampled 1 \| newest UTC'}).Count -eq 500) 'bounded event export'
+Assert-RC5 ($text -match 'upload it to your favorite AI assistant' -and $text -match 'step-by-step instructions to fix remaining confirmed issues' -and $text -match 'Suggested AI prompt:' -and $text -match 'Verify its advice before executing commands' -and $text -match 'No data was submitted to any AI service by TEVA') 'explicit optional AI upload and repair guidance with privacy boundary'
 $empty=@(ConvertTo-TevaShareText @('summary') $report ([pscustomobject]@{Status='Skipped';Sampled=0;Unexamined=0;Counts=@()}) $null) -join "`n"
 Assert-RC5 ($empty -match 'Coverage: Skipped' -and $empty -match 'dns.fixture') 'event-independent share report'
 if($NativeExport){

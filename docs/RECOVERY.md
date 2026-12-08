@@ -1,5 +1,9 @@
 # TEVA recovery and migration
 
+## Getting help with unresolved problems
+
+After a completed run, review the `TEVA-Report-*.txt` on your Desktop (the terminal prints its path) and upload the redacted copy to your favorite AI assistant. Describe the symptoms and ask for step-by-step instructions to resolve remaining confirmed issues, including read-only checks, prerequisites, risks, verification and recovery. Use the [README prompt](../README.md#reports-and-optional-ai-assisted-troubleshooting). If launch or export failed, paste only reviewed terminal output or selected `SUMMARY.txt` text. Never upload the private ledger/state tree or follow advice to erase history, bypass a pending reconciliation, weaken ACLs or interrupt a servicing transaction. AI guidance does not authorize a repair or rollback; follow the recovery procedures below and verify advice before acting.
+
 ## RC5 upgrade to ProgramData
 
 Close all older TEVA/EVF launchers and workers before upgrading. RC5 uses the shared bootstrap mutex, validates old state and checks old engine/mutation locks. It creates a private staging directory under the Windows ProgramData known folder, copies the exact validated terminal ledger and selected historical run reports with hash checks, and publishes the directory as `%ProgramData%\TEVA-State` only after successful copy. The previous Program Files tree is neither moved nor rewritten. Older staged code, payloads, raw logs, backups and other historical artifacts remain in the original tree, not imported into the new runtime. Historical absolute paths remain historical. The new launcher stages fresh verified runtime files.
