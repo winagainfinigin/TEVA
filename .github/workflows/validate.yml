@@ -39,10 +39,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify manifest and execute isolated fixture suites
-        shell: ${{ matrix.shell }}
+        shell: pwsh
+        env:
+          TEVA_FIXTURE_SHELL: ${{ matrix.shell }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $exe = (Get-Process -Id $PID).Path
+          if ($env:TEVA_FIXTURE_SHELL -notin @('powershell', 'pwsh')) { throw 'Unsupported fixture shell' }
+          $exe = (Get-Command -Name ($env:TEVA_FIXTURE_SHELL + '.exe') -CommandType Application -ErrorAction Stop).Source
+          Write-Host "Running fixtures using $exe"
           & $exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode VerifyRelease
           if ($LASTEXITCODE -ne 0) { throw 'Release integrity check failed' }
           foreach ($name in @('Run-Tests','Run-StateAndEvent-QC','Run-Review-QC','Run-Approved-QC','Run-TEVA-QC','Run-RC2-QC','Run-RC3-QC','Run-RC4-QC','Run-RC5-QC')) {
