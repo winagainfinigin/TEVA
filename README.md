@@ -107,6 +107,24 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode DeepRepair
 ```
 
+### Maximum supported repair coverage (all optional repair permissions)
+
+For an explicitly authorized, comprehensive repair run, use the following single-line command from an elevated PowerShell prompt in the extracted TEVA directory. Review the diagnostic report first and maintain a recoverable backup. This is the broadest supported authorization, not the default or a recommendation for every computer.
+
+```powershell
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps1 -Mode DeepRepair -AuthorizeDeepRepairs -AllowSearchCatalogReset -AllowRetiredMapsMitigation -RefreshPackageDiscovery -KeepPrivateMsiLog -PruneInactiveWorkerTemps -MaxPasses 5 -MaxActions 30
+```
+
+- `-Mode DeepRepair` authorizes standard and deep methods across all subsystems; `-AuthorizeDeepRepairs` is redundant here but makes the authorization explicit.
+- `-AllowSearchCatalogReset` and `-AllowRetiredMapsMitigation` separately authorize eligible search catalog reconstruction and retired MapsBroker mitigation. Search indexing may need to rebuild; Maps mitigation is not a functional repair.
+- `-RefreshPackageDiscovery` refreshes negative discovery caching, not the repair journal or failed-attempt protections.
+- `-KeepPrivateMsiLog` retains eligible installer logs privately (review before sharing); `-PruneInactiveWorkerTemps` permits only narrowly eligible worker-directory cleanup.
+- `-MaxPasses 5` and `-MaxActions 30` select the hard maximum budgets, which are also the defaults. **There is no unlimited mode.** TEVA may stop earlier when no eligible repair remains or another stop condition applies.
+
+Event sampling, framework online recovery where supported, independent verification and Desktop report export remain enabled. No subsystem is targeted exclusively. Optional package-specific inputs such as `-MsiSourceDirectory` or `-AppxPackageName` should be added only when the corresponding source or package is known. All evidence, dependency, policy, signature, retry and verification gates remain in force; no automatic reboot is performed.
+
+Copy the command as a single line. If a multiline command ends in a PowerShell backtick, the `>>` prompt means PowerShell is waiting for more input, not that TEVA is running. Press Ctrl+C to cancel the unfinished command and paste the single-line version.
+
 **Repair a selected subsystem:**
 
 ```powershell
@@ -266,6 +284,6 @@ If release verification fails, obtain an intact copy of the correct release. If 
 - [Architecture](docs/ARCHITECTURE.md), [event research](docs/EVENT-RESEARCH.md), [security](SECURITY.md), [support](SUPPORT.md)
 - [Testing](docs/TESTING.md), [native qualification matrix](tests/live-qualification.md), [contributing](CONTRIBUTING.md), [GitHub and release contract](docs/GITHUB-REPOSITORY.md)
 
-Offline structural and packaging checks do not qualify Windows repairs. Earlier releases were observed on one Windows 11 AMD64 PC; RC5's new storage migration and desktop export have not been executed on Windows. Stable release packaging remains blocked pending native qualification. No hosted CI success is claimed for this release.
+Offline structural and packaging checks do not qualify Windows repairs. Earlier releases were observed on one Windows 11 AMD64 PC; RC5's new storage migration and desktop export have not been executed on Windows. Stable release packaging remains blocked pending native qualification. Hosted validation of commit `bca23453c3d5d8f769e6f42dc1ab106d2e4b91f6` passed the Linux structural/packaging job and both Windows PowerShell fixture jobs ([run 47952065402](https://github.com/winagainfinigin/TEVA/actions/runs/47952065402)). That result applies to the tested commit, not automatically to later changes or live client repair qualification.
 
 Distributed under the [MIT License](LICENSE). See [third-party/source notice](LICENSE-NOTICE.md).
