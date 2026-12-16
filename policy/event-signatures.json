@@ -313,7 +313,8 @@
         "WindowsAppRuntime Installer",
         "Microsoft-Windows-Push-To-Install-Service",
         "Microsoft-Windows-AppModel-Runtime",
-        "Microsoft-Windows-AppReadiness"
+        "Microsoft-Windows-AppReadiness",
+        "Microsoft-Windows-AppXDeploymentServer"
       ]
     },
     {
@@ -336,7 +337,9 @@
       "Required": "Distinguish client failure, provider failure and repository damage with independent live checks",
       "Providers": [
         "Microsoft-Windows-WMI-Activity",
-        "Microsoft-Windows-WMI"
+        "Microsoft-Windows-WMI",
+        "Microsoft-Windows-Perflib",
+        "Perflib"
       ]
     },
     {
@@ -441,7 +444,10 @@
         "e1dexpress",
         "Microsoft-Windows-WinRM",
         "Microsoft-Windows-TerminalServices-ClientActiveXCore",
-        "Microsoft-Windows-TerminalServices-LocalSessionManager"
+        "Microsoft-Windows-TerminalServices-LocalSessionManager",
+        "Microsoft-Windows-NDIS",
+        "Netwtw10",
+        "Microsoft-Windows-NetworkProfile"
       ]
     },
     {
@@ -470,7 +476,9 @@
         "Microsoft-Windows-Windows Defender",
         "Microsoft-Windows-Security-Mitigations",
         "Microsoft-Windows-Security-LessPrivilegedAppContainer",
-        "Microsoft-Windows-Privacy-Auditing"
+        "Microsoft-Windows-Privacy-Auditing",
+        "Microsoft-Windows-CodeIntegrity",
+        "Microsoft-Windows-UAC"
       ]
     },
     {
@@ -543,13 +551,14 @@
       "Reference": "",
       "Required": "Provider-specific research required: current sign-in/crypto/credential context; never export secrets",
       "Providers": [
-        "Microsoft-Windows-CloudStore",
         "Microsoft-Windows-Crypto-NCrypt",
         "Microsoft-Windows-Crypto-DPAPI",
         "Microsoft-Windows-LiveId",
         "Microsoft-Windows-AAD",
         "Microsoft-Windows-HelloForBusiness",
-        "Microsoft-Windows-User Device Registration"
+        "Microsoft-Windows-User Device Registration",
+        "Microsoft-Windows-WebAuthN",
+        "Microsoft-Windows-NTLM"
       ]
     },
     {
@@ -560,7 +569,8 @@
         "Microsoft-Windows-CloudRestoreLauncher",
         "Microsoft-Windows-UserSettingsBackup-Orchestrator",
         "Microsoft-Windows-PushNotifications-Platform",
-        "Microsoft-Windows-UniversalTelemetryClient"
+        "Microsoft-Windows-UniversalTelemetryClient",
+        "Microsoft-Windows-CloudStore"
       ]
     },
     {

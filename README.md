@@ -1,4 +1,4 @@
-# TEVA - Total Event Viewer Analyzer | 1.5.0-rc6
+# TEVA - Total Event Viewer Analyzer | 1.5.0-rc7
 
 TEVA is an experimental Windows 10 and Windows 11 diagnostic, event analysis and automated repair utility. It is designed to identify genuine system problems, distinguish them from historical errors and inconclusive diagnostics, and perform targeted repairs when sufficient evidence supports doing so.
 
@@ -51,7 +51,7 @@ TEVA does not run DISM or SFC, clear or enable event logs, force-enable devices,
 2. Verify the ZIP against the matching published SHA-256. For example, in PowerShell, replace the path with the actual downloaded file:
 
    ```powershell
-   Get-FileHash -LiteralPath 'C:\Downloads\TEVA-1.5.0-rc6.zip' -Algorithm SHA256
+   Get-FileHash -LiteralPath 'C:\Downloads\TEVA-1.5.0-rc7.zip' -Algorithm SHA256
    ```
 
    Compare the entire hash with the published checksum. A match proves consistency with the supplied digest, not publisher identity, Authenticode signing or runtime safety. If the hash or source verification fails, stop; do not regenerate the manifest just to make a downloaded package pass.
@@ -260,6 +260,8 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Invoke-TEVA.ps
 
 ## Reports and optional AI-assisted troubleshooting
 
+RC7 adds bounded structured event leads and read-only supplemental investigations. A shared event activity or worker lifetime is a correlation candidate, not proof of a fault. The incident section identifies scoped evidence, missing ownership, exact repair blockers and next verification steps. See the [RC7 review](docs/RC7-REVIEW.md) for limits.
+
 RC6 applies deterministic best-effort redaction to the Desktop TXT report by default. Use `-NoReportRedaction` only for a local unredacted export. Review and redact remaining private context before uploading to your favorite AI assistant; no automated redaction can guarantee that all secrets are removed. Private journal, private reports and terminal output are unchanged.
 
 After a completed diagnostic or repair run, TEVA creates **one plain-text report** on the Desktop of the account running PowerShell: `TEVA-Report-<run-id>-<suffix>.txt`. It contains the terminal summary, recommendations, final observation reasons and bounded event group/comparison metadata. The terminal prints its exact location. No separate files or ZIP are needed for this shareable report. The export omits raw event messages, raw installer logs, internal journal data and full host snapshots. Default deterministic best-effort redaction masks known local identifiers, paths, email, user SIDs, common address and credential patterns. It is not a guarantee against all private information; review and redact before sharing. `-NoReportRedaction` explicitly disables this pass for the Desktop export only. If the Desktop is unavailable, unsafe or redirected through a reparse point, use the terminal summary or private `SUMMARY.txt`. Use `-NoDesktopReport` to opt out. An alternate administrator account has its own Desktop.
@@ -301,10 +303,10 @@ If release verification fails, obtain an intact copy of the correct release. For
 
 ## Development, testing and license
 
-- [Changelog](CHANGELOG.md), [current review](docs/RC6-REVIEW.md) and [historical plan status](docs/PLAN-STATUS.md)
+- [Changelog](CHANGELOG.md), [current review](docs/RC7-REVIEW.md) and [historical plan status](docs/PLAN-STATUS.md)
 - [Architecture](docs/ARCHITECTURE.md), [event research](docs/EVENT-RESEARCH.md), [security](SECURITY.md), [support](SUPPORT.md)
 - [Testing](docs/TESTING.md), [native qualification matrix](tests/live-qualification.md), [contributing](CONTRIBUTING.md), [GitHub and release contract](docs/GITHUB-REPOSITORY.md)
 
-Offline structural and packaging checks do not qualify Windows repairs. RC6 native parser, fixtures and live client qualification are pending. Stable release packaging remains blocked pending native qualification. Hosted validation of commit `8178a7e60c20d5b5e25830f6b27763a6e3a5dbc4` passed the Linux structural/packaging job and both Windows PowerShell fixture jobs ([run 47954595970](https://github.com/winagainfinigin/TEVA/actions/runs/47954595970)). That result applies to the tested commit, not automatically to later changes or live client repair qualification.
+Offline structural and packaging checks do not qualify Windows repairs. RC7 native parser, fixtures and live client qualification are pending. Stable release packaging remains blocked pending native qualification. Hosted validation of commit `8178a7e60c20d5b5e25830f6b27763a6e3a5dbc4` passed the Linux structural/packaging job and both Windows PowerShell fixture jobs ([run 47954595970](https://github.com/winagainfinigin/TEVA/actions/runs/47954595970)). That result applies to the tested commit, not automatically to later changes or live client repair qualification.
 
 Distributed under the [MIT License](LICENSE). See [third-party/source notice](LICENSE-NOTICE.md).

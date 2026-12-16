@@ -20,6 +20,7 @@ try{
         $value=Invoke-TevaConflictReview $q.Context $q.Observation.Key
     }
     elseif($q.Operation -eq 'Events'){$stage='Events';Import-Module "$PSScriptRoot/Evidence.psm1" -Force;$cursor=0;if($q.Context.PSObject.Properties['EventChannelCursor']){$cursor=[int]$q.Context.EventChannelCursor};$value=Get-TevaEventEvidence ([bool]$q.Context.Options.SkipEventHistory) -ChannelCursor $cursor -RunId $(if($q.Context.PSObject.Properties['RunId']){[string]$q.Context.RunId}else{''})}
+    elseif($q.Operation -eq 'Advisory'){$stage='Investigate';Import-Module "$PSScriptRoot/Investigation.psm1" -Force;$value=@(Get-TevaSupplementalInvestigation $q.Context $q.Module $q.Observation)}
     else{
         $stage='Module';$mods=@(Read-TevaJson "$PSScriptRoot/../policy/modules.json")
         if($q.Module -notin @($mods|ForEach-Object Name)){throw 'Invalid module'}

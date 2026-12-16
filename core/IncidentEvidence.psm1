@@ -1,0 +1,79 @@
+$ErrorActionPreference='Stop'
+Import-Module "$PSScriptRoot/Common.psm1" -ErrorAction Stop
+# Advisory evidence only. No raw XML, rendered message, command, account, or query is retained.
+function ConvertTo-TevaEventCode([string]$Value){
+    if($Value -match '^0[xX][0-9a-fA-F]{1,8}$'){return ('0x{0:X8}' -f [Convert]::ToUInt32($Value.Substring(2),16))}
+    if($Value -match '^-?\d{1,10}$'){$n=[long]$Value;if($n -ge -2147483648L -and $n -le 4294967295L){return ('0x{0:X8}' -f ($n -band 4294967295L))}}
+    return ''
+}
+function Read-TevaBoundedXml([string]$Text){
+    if(-not $Text -or $Text.Length -gt 65536){throw 'XML length unavailable or exceeds bound'}
+    $settings=[Xml.XmlReaderSettings]::new();$settings.DtdProcessing=[Xml.DtdProcessing]::Prohibit;$settings.XmlResolver=$null;$settings.MaxCharactersInDocument=65536
+    $source=[IO.StringReader]::new($Text);$reader=$null
+    try{$reader=[Xml.XmlReader]::Create($source,$settings);$doc=[xml]::new();$doc.XmlResolver=$null;$doc.Load($reader);return ,$doc}finally{if($reader){$reader.Dispose()};$source.Dispose()}
+}
+function Get-TevaSafeGuid($Value){
+    $g=[guid]::Empty;if([guid]::TryParse([string]$Value,[ref]$g) -and $g -ne [guid]::Empty){return $g.ToString('D')};return ''
+}
+function Get-TevaEventRecordDetail($Event,[string]$Channel,[string]$RunId){
+    $r=[ordered]@{Channel=$Channel;Provider=[string]$Event.ProviderName;Id=[int]$Event.Id;Version=[int]$Event.Version;Level=[int]$Event.Level;Record=$Event.RecordId;Utc=$(if($Event.TimeCreated){$Event.TimeCreated.ToUniversalTime().ToString('o')}else{''});ProviderGuid='';Activity='';RelatedActivity='';ProcessHash='';ThreadId=$null;Task=$null;Opcode=$null;XmlStatus='Unavailable';Codes=@();Subjects=@();Metrics=@();ClientPid=$null;ClientLocal=$false;WmiOperation=''}
+    # Record properties are independent of localized rendering. XML adds missing metadata.
+    try{$r.ProviderGuid=Get-TevaSafeGuid $Event.ProviderId;$r.Activity=Get-TevaSafeGuid $Event.ActivityId;$r.RelatedActivity=Get-TevaSafeGuid $Event.RelatedActivityId;$r.Task=$Event.Task;$r.Opcode=$Event.Opcode;$r.ThreadId=$Event.ThreadId;if($RunId -and $Event.ProcessId -gt 0){$r.ProcessHash=Get-TevaHash "$RunId|$([long]$Event.ProcessId)"}}catch{}
+    try{
+        $xml=Read-TevaBoundedXml ($Event.ToXml());$root=$xml.SelectSingleNode('/*[local-name()="Event"]');if(-not $root){throw 'Not an event document'}
+        $sys=$root.SelectSingleNode('./*[local-name()="System"]');if(-not $sys){throw 'No system metadata'}
+        $p=$sys.SelectSingleNode('./*[local-name()="Provider"]');if($p -and -not $r.ProviderGuid){$r.ProviderGuid=Get-TevaSafeGuid ($p.GetAttribute('Guid'))}
+        $c=$sys.SelectSingleNode('./*[local-name()="Correlation"]');if($c){if(-not $r.Activity){$r.Activity=Get-TevaSafeGuid ($c.GetAttribute('ActivityID'))};if(-not $r.RelatedActivity){$r.RelatedActivity=Get-TevaSafeGuid ($c.GetAttribute('RelatedActivityID'))}}
+        $x=$sys.SelectSingleNode('./*[local-name()="Execution"]');if($x){$pidText=$x.GetAttribute('ProcessID');if(-not $r.ProcessHash -and $RunId -and $pidText -match '^\d{1,10}$' -and [long]$pidText -gt 0){$r.ProcessHash=Get-TevaHash "$RunId|$([long]$pidText)"};$tid=$x.GetAttribute('ThreadID');if($tid -match '^\d{1,10}$'){$r.ThreadId=[long]$tid}}
+        $r.XmlStatus='Parsed'
+        $seen=@{};$fields=@($root.SelectNodes('./*[local-name()="EventData"]/*[local-name()="Data"] | ./*[local-name()="UserData"]//*[not(*)]')|Select-Object -First 64)
+        foreach($node in $fields){
+            $name=if($node.LocalName -eq 'Data'){$node.GetAttribute('Name')}else{$node.LocalName};$value=[string]$node.InnerText
+            if(-not $value -or $value.Length -gt 512){continue}
+            if($name -in @('ResultCode','ErrorCode','HResult','Result','Status','NTStatus','Win32Error','Win32ErrorCode','BugcheckCode','ExitCode','FailureCode')){
+                $code=ConvertTo-TevaEventCode $value;$key="$name|$code"
+                if($code -and $r.Codes.Count -lt 8 -and -not $seen.ContainsKey($key)){$seen[$key]=$true;$semantics=switch -Regex ($name){'^HRESULT$'{'HRESULT';break}'^NTStatus$'{'NTSTATUS';break}'^Win32Error'{'Win32';break}'^BugcheckCode$'{'Bugcheck';break}default{'ProviderSpecific'}};$r.Codes+=[pscustomobject]@{Field=$name;Code=$code;Semantics=$semantics}}
+            }
+            elseif($name -in @('TaskName','TaskPath','PackageFullName','PackageFamilyName','DeviceInstanceId','DeviceInstanceID','ServiceName','ComponentName','ResourceId','CLSID','AppID','NamespaceName','ProviderName','InterfaceGuid','AdapterGuid','VolumeName','FolderId')){
+                # Identity hashes are private correlation keys, never raw text or arbitrary field values.
+                $kind=if($name -eq 'TaskName'){'TaskPath'}else{$name};$hash=Get-TevaHash $value.ToLowerInvariant();$key="$kind|$hash"
+                if($r.Subjects.Count -lt 8 -and -not $seen.ContainsKey($key)){$seen[$key]=$true;$r.Subjects+=[pscustomobject]@{Kind=$kind;Hash=$hash}}
+            }
+            elseif($r.Provider -eq 'Microsoft-Windows-Diagnostics-Performance' -and $name -in @('BootTime','MainPathBootTime','BootPostBootTime','TotalTime','DegradationTime','ShutdownTime') -and $value -match '^\d{1,10}$' -and $r.Metrics.Count -lt 8){$r.Metrics+=[pscustomobject]@{Field=$name;Value=[long]$value}}
+            elseif($r.Provider -eq 'Microsoft-Windows-WMI-Activity' -and $name -eq 'ClientMachine'){$r.ClientLocal=($env:COMPUTERNAME -and $value -ieq $env:COMPUTERNAME)}
+            elseif($r.Provider -eq 'Microsoft-Windows-WMI-Activity' -and $name -eq 'Operation' -and $value -match '(?i)^(?:Start |End )?IWbemServices::(ExecQuery|ExecMethod|GetObject|CreateInstanceEnum|ExecNotificationQuery)\b'){$r.WmiOperation=$Matches[1]}
+            elseif($name -eq 'ClientProcessId' -and $r.Provider -eq 'Microsoft-Windows-WMI-Activity' -and $value -match '^\d{1,10}$'){$r.ClientPid=[long]$value}
+        }
+    }catch{$r.XmlStatus='UnavailableOrRejected'}
+    [pscustomobject]$r
+}
+function Get-TevaEventProvenance($Record,$Lifetimes){
+    if(-not $Record.ProcessHash){return 'NoEmitterIdentity'}
+    $utc=Get-TevaUtc $Record.Utc;if(-not $utc){return 'NoTimestamp'}
+    $matches=@(foreach($life in @($Lifetimes)){if($life.ProcessHash -ne $Record.ProcessHash){continue};$start=Get-TevaUtc $life.StartUtc;$end=Get-TevaUtc $life.EndUtc;if($start -and $end -and $start -le $utc -and $utc -le $end){$life}})
+    if($matches.Count -ne 1){return 'UnresolvedEmitter'}
+    if($matches[0].Outcome -eq 'Failed' -or $matches[0].Outcome -eq 'Timeout'){return 'WorkerEmissionCandidate_FailedWorker'}
+    return 'WorkerEmissionCandidate_NotProofOfCause'
+}
+function Get-TevaEventLeads($Evidence,$Lifetimes){
+    # Same activity is correlation evidence, not causality. No temporal-only merging.
+    $records=@($Evidence.Details|Where-Object {$_});$seen=@{};$groups=@{};$activityIndex=@{}
+    foreach($r in $records){
+        $recordKey="$($r.Channel)|$($r.Record)|$($r.Utc)";if($null -ne $r.Record -and $r.Utc){if($seen.ContainsKey($recordKey)){continue};$seen[$recordKey]=$true}
+        $codeKey=@($r.Codes|ForEach-Object {"$($_.Field)=$($_.Code)"}|Sort-Object) -join ';'
+        $subjectKey=@($r.Subjects|ForEach-Object {"$($_.Kind)=$($_.Hash)"}|Sort-Object) -join ';'
+        $kind='ProviderSignatureOnly';$key="signature|$($r.Channel)|$($r.Provider)|$($r.Id)|$($r.Version)|$codeKey|$subjectKey"
+        if($subjectKey){$kind='ExactFieldCandidate'}
+        if($r.Activity){$kind='SharedActivityCandidate';$key='activity|'+$r.Activity;$activityIndex[$r.Activity]=$true}
+        if(-not $groups.ContainsKey($key)){$groups[$key]=[pscustomobject]@{Kind=$kind;Rows=[Collections.Generic.List[object]]::new()}}
+        $groups[$key].Rows.Add($r)
+    }
+    foreach($key in @($groups.Keys|Sort-Object)){
+        $g=$groups[$key];$rows=@($g.Rows.ToArray());$labels=@($rows|ForEach-Object {"$($_.Provider)/$($_.Id)"}|Sort-Object -Unique);$codes=@($rows|ForEach-Object {$_.Codes}|ForEach-Object {"$($_.Field)=$($_.Code)"}|Sort-Object -Unique)
+        $linked=@($rows|Where-Object {$_.RelatedActivity -and $_.RelatedActivity -ne $_.Activity -and $activityIndex.ContainsKey($_.RelatedActivity)}|ForEach-Object RelatedActivity|Sort-Object -Unique)
+        $metrics=@($rows|ForEach-Object {$_.Metrics}|Where-Object {$_}|Group-Object Field|ForEach-Object {"$($_.Name) max sampled $((($_.Group|Measure-Object Value -Maximum).Maximum))"})
+        $provenance=@($rows|ForEach-Object {Get-TevaEventProvenance $_ $Lifetimes}|Group-Object|ForEach-Object {"$($_.Name):$($_.Count)"}|Sort-Object)
+        [pscustomobject]@{Id=('event-'+(Get-TevaHash $key).Substring(0,20));Correlation=$g.Kind;Signatures=$labels;SampleRecords=$rows.Count;Codes=$codes;Metrics=$metrics;RelatedActivityMatches=$linked.Count;NewestUtc=@($rows|ForEach-Object Utc|Sort-Object -Descending)[0];Provenance=$provenance;Classification='UnconfirmedEventLead';Meaning='Structured sample only; no functional fault, root cause, or repair authorization established'}
+    }
+}
+Export-ModuleMember -Function ConvertTo-TevaEventCode,Read-TevaBoundedXml,Get-TevaEventRecordDetail,Get-TevaEventProvenance,Get-TevaEventLeads

@@ -5,21 +5,30 @@ function Test-InteractiveUser {
     $console=(Get-CimInstance Win32_ComputerSystem -OperationTimeoutSec 8).UserName
     return ($console -and $console -ieq $current.Name -and [Diagnostics.Process]::GetCurrentProcess().SessionId -ne 0)
 }
+function Get-TevaFrameworkEvidence($Package,$Packages){
+    $full=[string]$Package.PackageFullName
+    $dependents=@($Packages|Where-Object {-not $_.IsFramework -and @($_.Dependencies|Where-Object PackageFullName -ceq $full).Count})
+    $abnormal=@($dependents|Where-Object {[string]$_.Status -match 'DependencyIssue|NeedsRemediation'})
+    $newer=@($Packages|Where-Object {$_.IsFramework -and $_.Name -eq $Package.Name -and $Package.PackageFamilyName -and $_.PackageFamilyName -ceq $Package.PackageFamilyName -and $_.Architecture -eq $Package.Architecture -and $_.PackageFullName -ne $full -and $_.Version -gt $Package.Version -and [string]$_.Status -eq 'Ok'})
+    [pscustomobject]@{FullName=$full;Family=$Package.PackageFamilyName;ExactCurrentDependents=$dependents.Count;AbnormalCurrentDependents=$abnormal.Count;NewerHealthySameIdentity=$newer.Count}
+}
 function Get-TevaObservation($Context) {
     if(-not (Get-Command Get-AppxPackage -ErrorAction SilentlyContinue)){New-TevaObservation 'appx.inventory' 'Absent' 'Inbox AppX module unavailable';return}
     $packages=@(Get-AppxPackage -PackageTypeFilter Main,Framework -ErrorAction Stop)
     New-TevaObservation 'appx.inventory' 'Healthy' 'Current-user package enumeration succeeded; not an app launch test' '' @() 'Observation'
-    $target=[string]$Context.Options.AppxPackageName
+    $target=[string]$Context.Options.AppxPackageName;$seenFamilies=@{}
     foreach($p in @($packages|Where-Object {[string]$_.Status -ne 'Ok' -or $_.Name -eq $target -or ('appx.'+$_.PackageFamilyName) -in @($Context.VerifyAppx)})){
         if($p.Name -notmatch '^[A-Za-z0-9.-]{1,100}$' -or $p.PackageFamilyName -notmatch '^[A-Za-z0-9.-]+_[a-z0-9]+$'){continue}
         $id="appx.$($p.PackageFamilyName)";$status=[string]$p.Status
         $fp="$($p.PackageFullName)|$status|$($Context.Host.User)"
+        if($seenFamilies.ContainsKey($id)){continue};$seenFamilies[$id]=$true
+        if(@($packages|Where-Object PackageFamilyName -eq $p.PackageFamilyName).Count -ne 1){New-TevaObservation $id 'Unknown' 'Multiple current-user registrations share family; exact version-specific target unresolved; no automatic registration' $fp;continue}
         try{
         if($status -eq 'Ok'){New-TevaObservation $id 'Healthy' 'Registration status Ok; launch not tested' $fp @() 'Configuration' @{FullName=$p.PackageFullName;Family=$p.PackageFamilyName};continue}
         if($p.IsResourcePackage){New-TevaObservation $id 'Unknown' "Resource package status $status; no independent resource failure established" $fp;continue}
         if($p.IsFramework){
-            $dependents=@($packages|Where-Object {-not $_.IsFramework -and [string]$_.Status -match 'DependencyIssue|NeedsRemediation' -and @($_.Dependencies|Where-Object PackageFullName -ceq $p.PackageFullName).Count})
-            if(-not $dependents.Count -or $status -notmatch 'NeedsRemediation|DependencyIssue'){New-TevaObservation $id 'Unknown' "Framework status $status; qualifying dependent registration fault not established" $fp;continue}
+            $framework=Get-TevaFrameworkEvidence $p $packages
+            if(-not $framework.AbnormalCurrentDependents -or $status -notmatch 'NeedsRemediation|DependencyIssue'){New-TevaObservation $id 'Unknown' "Framework status $status; exact current-user dependent registrations $($framework.ExactCurrentDependents), abnormal $($framework.AbnormalCurrentDependents), newer healthy same identity/architecture $($framework.NewerHealthySameIdentity); qualifying dependent registration fault not established; dynamic or other-user dependencies and activation not tested" $fp @() 'Observation' $framework;continue}
         }
         if((-not (Test-TevaOperationPolicy $Context.Host 'AppxStore'))){New-TevaObservation $id 'Blocked' 'App package management not cleared' $fp;continue}
         if($p.Name -ine $target -and $status -notmatch 'NeedsRemediation|DependencyIssue'){New-TevaObservation $id 'Blocked' "Status $status alone does not establish a repairable registration fault" $fp;continue}
@@ -50,4 +59,4 @@ function Invoke-TevaAction($Context,$Observation,[string]$Method){
     else {throw 'Unknown method'}}catch{return New-TevaActionResult 'Failed' ('Registration API error '+$_.Exception.HResult)}
     New-TevaActionResult 'Executed' 'Registration API returned; independent status readback required'
 }
-Export-ModuleMember -Function Get-TevaObservation,Invoke-TevaAction
+Export-ModuleMember -Function Get-TevaObservation,Invoke-TevaAction,Get-TevaFrameworkEvidence

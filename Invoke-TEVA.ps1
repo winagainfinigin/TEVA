@@ -245,7 +245,7 @@ function Read-Manifest([string]$Root){
         if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ine $h){throw "Hash mismatch: $rel"}
         $map[$rel]=$h
     }
-    foreach($required in @('Invoke-TEVA.ps1','core/Engine.psm1','core/Worker.ps1','core/Common.psm1','core/Planner.psm1','core/Evidence.psm1','core/History.psm1','core/Reporting.psm1','core/Retention.psm1','core/Guidance.psm1','core/Recovery.psm1','policy/modules.json','policy/repair-definitions.json')){if(-not $map.ContainsKey($required)){throw "Required manifest entry absent: $required"}}
+    foreach($required in @('Invoke-TEVA.ps1','core/Engine.psm1','core/Worker.ps1','core/Common.psm1','core/Planner.psm1','core/Evidence.psm1','core/History.psm1','core/Reporting.psm1','core/Retention.psm1','core/Guidance.psm1','core/Recovery.psm1','core/IncidentEvidence.psm1','core/Investigation.psm1','policy/modules.json','policy/repair-definitions.json')){if(-not $map.ContainsKey($required)){throw "Required manifest entry absent: $required"}}
     [pscustomobject]@{Hash=$hash;Files=$map}
 }
 $priorModulePath=$env:PSModulePath

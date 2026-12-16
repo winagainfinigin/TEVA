@@ -25,6 +25,10 @@ function Test-SystemDirectoryAcl([string]$Path,[bool]$ForChildren){
     }
     return $allow
 }
+function Test-TevaDirectoryRead([string]$Path){
+    $enumerator=$null
+    try{$enumerator=[IO.Directory]::EnumerateFileSystemEntries($Path).GetEnumerator();$null=$enumerator.MoveNext();return $true}catch{return $false}finally{if($enumerator -is [IDisposable]){$enumerator.Dispose()}}
+}
 function Get-TevaObservation($Context) {
     $base=Join-Path $env:SystemRoot 'System32\config\systemprofile'
     $reg=Get-TevaRawRegistryValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\S-1-5-18' 'ProfileImagePath'
@@ -48,7 +52,7 @@ function Get-TevaObservation($Context) {
             $aclHash=Get-TevaHash (Get-Acl -LiteralPath $parent).Sddl
             $existing=@(Get-ChildItem -LiteralPath $parent -Force -ErrorAction Stop|Where-Object Name -ieq ([IO.Path]::GetFileName($path)))
             if($existing.Count){
-                if($existing[0].PSIsContainer -and (Test-TevaNormalPath $path) -and (Test-SystemDirectoryAcl $path $false)){New-TevaObservation $id 'Healthy' 'Directory and SYSTEM modify ACE checked; actual traversal/effective token access not proven' $aclHash @() 'Configuration' @{FolderIdentity=(Get-TevaHash $path.ToLowerInvariant())}}else{New-TevaObservation $id 'Blocked' 'Existing object type or SYSTEM ACL not verified; preserve existing object'}
+                if($existing[0].PSIsContainer -and (Test-TevaNormalPath $path) -and (Test-SystemDirectoryAcl $path $false)){New-TevaObservation $id 'Healthy' ('Directory and SYSTEM modify ACE checked; current administrator directory enumeration '+$(if(Test-TevaDirectoryRead $path){'succeeded'}else{'unavailable'})+'; SYSTEM traversal/effective token access not proven') $aclHash @() 'Configuration' @{FolderIdentity=(Get-TevaHash $path.ToLowerInvariant())}}else{New-TevaObservation $id 'Blocked' 'Existing object type or SYSTEM ACL not verified; preserve existing object'}
                 continue
             }
             if(-not (Test-SystemDirectoryAcl $parent $true)){New-TevaObservation $id 'Blocked' 'Parent inheritable SYSTEM modify ACE not confirmed';continue}

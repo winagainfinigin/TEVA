@@ -2,7 +2,7 @@ $ErrorActionPreference='Stop'
 Import-Module "$PSScriptRoot/Common.psm1" -ErrorAction Stop
 # Presentation only: never feed incident grouping or evidence grades into the planner.
 function Get-TevaCheckGrade($Row){
-    if($Row.Id -in @('installer.inventory','appx.inventory','tasks.inventory','platform.winre','firewall.policy-read','dns.nrpt')){return 'QueryOrInventory'}
+    if($Row.Id -in @('installer.inventory','appx.inventory','tasks.inventory','platform.winre','firewall.policy-read','firewall.policy-com','dns.nrpt')){return 'QueryOrInventory'}
     switch([string]$Row.Level){'Functional'{return 'ScopedFunction'} 'Runtime'{return 'Runtime'} 'Configuration'{return 'Configuration'} 'Simulation'{return 'Simulation'} default{return 'Observation'}}
 }
 function Get-TevaIncidentKey($Row){
@@ -29,6 +29,53 @@ function Get-TevaIncidentSummary($Rows){
         elseif(@($rows|Where-Object State -eq 'Blocked').Count){$classification='BlockedAssessment'}
         [pscustomobject]@{Id=$key;Classification=$classification;Observations=@($rows|Select-Object Id,Module,State,Level,Reason)}
     }
+}
+# Report-only incident analysis. Missing evidence is explicit and cannot qualify a repair.
+function Get-TevaIncidentDetails($Report,$Correlations,$Advisory,$Guidance){
+    foreach($incident in @($Report.Incidents)){
+        if(-not $incident){continue}
+        $ids=@($incident.Observations|ForEach-Object Id);$modules=@($incident.Observations|ForEach-Object Module|Sort-Object -Unique)
+        $rows=@($Report.Final|Where-Object Id -in $ids);$plans=@($Report.RemainingPlan|Where-Object Issue -in $ids)
+        $methods=@($plans|Where-Object Method|ForEach-Object Method|Sort-Object -Unique)
+        $blockers=@($plans|ForEach-Object {if($_.PSObject.Properties['Blockers'] -and $_.Blockers){$_.Blockers}else{$_.Disposition}}|Where-Object {$_ -and $_ -ne 'Ready'}|Sort-Object -Unique)
+        $eligibility=if(@($plans|Where-Object Disposition -eq 'Ready').Count){'EligibleAtFinalPlan_NotExecuted'}elseif($methods.Count){'ImplementedMethodBlocked'}elseif($incident.Classification -match '^Confirmed'){'NoEligibleImplementedMethod'}else{'FaultOrApplicabilityNotEstablished'}
+        $confidence=switch($incident.Classification){'ConfirmedConfigurationDefect'{'ConfirmedScopedConfigurationOnly'} 'ConfirmedRuntimeFault'{'ConfirmedScopedRuntimeOnly'} 'ConfirmedScopedFault'{'ConfirmedWithinObservationScope'} 'DiagnosticLimitation'{'NoFaultEstablished_AccessLimitation'} 'RetirementCandidate'{'LifecycleCandidate_NotProven'} default{'InsufficientEvidence'}}
+        $matches=@($Correlations|Where-Object Issue -in $ids|Select-Object -First 12 Provider,EventId,EventCode,CodeMatchesCurrent,SubjectSampleCount)
+        $invest=@($Report.Investigations|Where-Object Module -in $modules|Select-Object Module,Completed,Reason,QualifiedBefore,QualifiedAfter)
+        $supplemental=@();if($Advisory){$supplemental=@($Advisory.Results|Where-Object {$_.Module -in $modules -or ($incident.Id -eq 'task.USO_UxBroker' -and $_.Family -eq 'Update')}|Select-Object Family,State,Reason)}
+        $advice=@($Guidance|Where-Object Issue -eq $incident.Id|Select-Object -First 1)
+        $timestamps=@($rows|ForEach-Object {if($_.PSObject.Properties['ObservedUtc']){$_.ObservedUtc}}|Where-Object {$_}|Sort-Object -Unique)
+        $next=if($advice.Count){$advice[0].NextStep}else{'Establish current feature impact and exact component ownership before selecting any repair.'}
+        [pscustomobject]@{Id=$incident.Id;Modules=$modules;Classification=$incident.Classification;Confidence=$confidence;ObservationTimes=$timestamps;Facts=@($incident.Observations|Select-Object Id,State,Level,Reason);Corroboration=$matches;Impact='End-to-end impact not established by these scoped observations';Ownership='See observation evidence; no additional ownership conclusion inferred';Intent='Not independently established; preserve current configuration';Investigations=$invest;Supplemental=$supplemental;Eligibility=$eligibility;Methods=$methods;Blockers=$blockers;Next=$next;Verification='Reproduce original symptom in intended context; verify exact target and relevant scoped postcondition independently; restart test only when relevant and authorized'}
+    }
+}
+function Get-TevaIncidentDetailText($Details){
+    'Incident decision details (component observations, not event-count ranking):'
+    foreach($d in @($Details)){
+        "  $($d.Id) | $($d.Classification) | confidence $($d.Confidence)"
+        "    Eligibility: $($d.Eligibility); methods: $($d.Methods -join ', '); blockers: $($d.Blockers -join ', ')"
+        if($d.ObservationTimes.Count){"    Observation receipt UTC: $($d.ObservationTimes -join ', ')"}
+        "    Impact: $($d.Impact). Ownership: $($d.Ownership). Intent: $($d.Intent)."
+        foreach($m in @($d.Corroboration)){"    Same-identity event candidate: $($m.Provider)/$($m.EventId); code $($m.EventCode); matches current code $($m.CodeMatchesCurrent); not proof of cause."}
+        if(-not $d.Corroboration.Count){'    No exact event-to-observation correlation established in this bounded sample.'}
+        foreach($iv in @($d.Investigations)){"    Adapter $($iv.Module): completed $($iv.Completed); $($iv.Reason); qualified observations $($iv.QualifiedBefore) -> $($iv.QualifiedAfter)"}
+        foreach($iv in @($d.Supplemental)){"    Supplemental $($iv.Family): $($iv.State); $($iv.Reason)"}
+        if(-not $d.Investigations.Count -and -not $d.Supplemental.Count){'    No additional investigation dispatched; implemented observation is the available evidence.'}
+        "    Next: $($d.Next)"
+        "    Verify: $($d.Verification)"
+    }
+}
+function Get-TevaEventLeadText($Leads){
+    'Structured event leads (maximum 60; repeated samples and shared activities are not independent faults):'
+    $ordered=@($Leads|Sort-Object @{Expression={if($_.Signatures.Count -gt 1){0}elseif($_.Codes.Count){1}else{2}}},@{Expression={$_.NewestUtc};Descending=$true},Id)
+    foreach($lead in @($ordered|Select-Object -First 60)){
+        $signatures=@($lead.Signatures|Where-Object {$_ -match '^[A-Za-z0-9_. /-]{1,200}$'}|Select-Object -First 8)
+        "  $($lead.Id) | $($lead.Correlation) | $($lead.SampleRecords) sampled detail records | newest $($lead.NewestUtc) | $($signatures -join ', ')"
+        if($lead.Codes.Count){"    Structured codes (provider-specific unless explicitly typed): $(@($lead.Codes|Select-Object -First 12) -join ', ')"}
+        if($lead.Metrics.Count){"    Selected numeric event fields (not measured present performance): $($lead.Metrics -join ', ')"}
+        "    Linked sampled activities: $($lead.RelatedActivityMatches); provenance: $($lead.Provenance -join ', '); unconfirmed event lead, not a repair trigger."
+    }
+    if($ordered.Count -gt 60){"  Omitted $($ordered.Count-60) additional event leads; private report retains bounded details."}
 }
 function Get-TevaPassingChecks($Rows){
     foreach($r in @($Rows|Where-Object State -eq 'Healthy')){[pscustomobject]@{Id=$r.Id;Grade=(Get-TevaCheckGrade $r)}}
@@ -120,4 +167,4 @@ function Write-TevaDesktopReport([string]$Desktop,[string]$RunId,[string[]]$Line
     try{$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
     return $path
 }
-Export-ModuleMember -Function Get-TevaIncidentSummary,Get-TevaPassingChecks,Get-TevaTaskCoverage,ConvertTo-TevaShareText,Get-TevaPendingText,Protect-TevaShareText,Write-TevaDesktopReport
+Export-ModuleMember -Function Get-TevaIncidentDetails,Get-TevaIncidentDetailText,Get-TevaEventLeadText,Get-TevaIncidentSummary,Get-TevaPassingChecks,Get-TevaTaskCoverage,ConvertTo-TevaShareText,Get-TevaPendingText,Protect-TevaShareText,Write-TevaDesktopReport

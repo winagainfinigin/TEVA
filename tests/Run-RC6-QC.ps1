@@ -140,7 +140,7 @@ $correlation=@(Find-TevaEventComponentCorrelation $event @($task))
 Assert-RC6 ($correlation.Count -eq 1 -and $correlation[0].Issue -eq $task.Id -and $correlation[0].CodeMatchesCurrent) 'F14 MSI-qualified row participates in event correlation'
 # F15-F19: source/document contracts.
 $coverage=Read-RC6Source 'docs/COVERAGE.md';$architecture=Read-RC6Source 'docs/ARCHITECTURE.md';$testing=Read-RC6Source 'docs/TESTING.md'
-Assert-RC6 ($coverage -match '1\.5\.0-rc6' -and $coverage -notmatch 'latest 1\.2\.0-dev run') 'F15 current coverage'
+Assert-RC6 ($coverage -match [regex]::Escape((Read-RC6Source 'VERSION.txt').Trim()) -and $coverage -notmatch 'latest 1\.2\.0-dev run') 'F15 current coverage'
 Assert-RC6 ($coverage -notmatch 'narrow CAS rollback' -and $coverage -match 'non-atomic') 'F16 no atomic rollback claim'
 Assert-RC6 ($architecture -notmatch 'LatticeVale|GitHub connector') 'F17 no external project or process artifact'
 Assert-RC6 ($testing -notmatch "user's AMD64|No successful hosted run" -and $testing -match 'does not establish RC6 success') 'F18 hosted qualification scope'

@@ -71,16 +71,16 @@ function Get-TevaInvestigation($Context){
     try{
         $com=New-Object -ComObject HNetCfg.FwPolicy2
         try{$count=$com.Rules.Count;$null=$com.CurrentProfileTypes;foreach($profile in @(1,2,4)){$null=$com.FirewallEnabled($profile)}
-            New-TevaObservation 'firewall.policy-read' 'Healthy' "Independent firewall COM enumeration returned $count rules; not enforcement or write verification" '' @() 'Configuration'
+            New-TevaObservation 'firewall.policy-com' 'Healthy' "Independent firewall COM enumeration returned $count rules; not enforcement or write verification" '' @() 'Configuration'
         }finally{[void][Runtime.InteropServices.Marshal]::ReleaseComObject($com)}
-    }catch{New-TevaObservation 'firewall.policy-read' 'Unknown' ('Firewall COM policy fallback failed: '+$_.Exception.HResult)}
+    }catch{New-TevaObservation 'firewall.policy-com' 'Unknown' ('Firewall COM policy fallback failed: '+$_.Exception.HResult)}
     foreach($name in @('BFE','MpsSvc')){for($i=0;$i -lt $paths.Count;$i++){
-        $prior=Get-TevaDeferredAccess $Context "access.$name.$i";if($prior){$prior}else{Get-TevaAccessRow "access.$name.$i" $name $paths[$i] $true $true}
+        $prior=Get-TevaDeferredAccess $Context "access.$name.$i";if($prior){$prior}else{Get-TevaAccessRow "access.$name.$i" $name $paths[$i] $true $false}
     }}
-    try{$prior=Get-TevaDeferredAccess $Context 'access.Dnscache.hosts';if($prior){$prior}else{$db=[Environment]::ExpandEnvironmentVariables([string](Get-ItemPropertyValue -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' -Name DataBasePath));$hosts=Join-Path $db 'hosts';Get-TevaAccessRow 'access.Dnscache.hosts' 'Dnscache' $hosts $false $true}}catch{New-TevaObservation 'access.Dnscache.hosts' 'Unknown' 'Configured hosts path unavailable'}
+    try{$prior=Get-TevaDeferredAccess $Context 'access.Dnscache.hosts';if($prior){$prior}else{$db=[Environment]::ExpandEnvironmentVariables([string](Get-ItemPropertyValue -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' -Name DataBasePath));$hosts=Join-Path $db 'hosts';Get-TevaAccessRow 'access.Dnscache.hosts' 'Dnscache' $hosts $false $false}}catch{New-TevaObservation 'access.Dnscache.hosts' 'Unknown' 'Configured hosts path unavailable'}
 }
 function Get-TevaObservation($Context){
-    try{$profiles=@(Get-NetFirewallProfile -PolicyStore ActiveStore);$a=@(Get-NetFirewallRule -PolicyStore ActiveStore);$b=@(Get-NetFirewallRule -PolicyStore PersistentStore);if($profiles.Count -ne 3){throw 'Incomplete profiles'};New-TevaObservation 'firewall.policy-read' 'Healthy' "Read $($a.Count) active and $($b.Count) persistent rules; writes and enforcement not tested" '' @() 'Configuration'}catch{New-TevaObservation 'firewall.policy-read' 'Unknown' 'Policy-store read failed; no blanket firewall reset'}
+    try{$profiles=@(Get-NetFirewallProfile -PolicyStore ActiveStore);$a=@(Get-NetFirewallRule -PolicyStore ActiveStore);$b=@(Get-NetFirewallRule -PolicyStore PersistentStore);if($profiles.Count -ne 3){throw 'Incomplete profiles'};New-TevaObservation 'firewall.policy-read' 'Healthy' "Read $($a.Count) active and $($b.Count) persistent rules; enabled profiles $(@($profiles|Where-Object {[string]$_.Enabled -eq 'True'}).Count); GroupPolicy-sourced active rules $(@($a|Where-Object PolicyStoreSourceType -eq GroupPolicy).Count); writes and enforcement not tested" '' @() 'Configuration'}catch{New-TevaObservation 'firewall.policy-read' 'Unknown' 'Policy-store read failed; no blanket firewall reset'}
     $paths=@('HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy','HKLM:\SYSTEM\CurrentControlSet\Services\BFE','HKLM:\SYSTEM\CurrentControlSet\Services\MpsSvc')
     foreach($name in @('BFE','MpsSvc')){
         for($i=0;$i -lt $paths.Count;$i++){

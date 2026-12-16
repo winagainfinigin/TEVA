@@ -112,6 +112,12 @@ check('Run-RC4-QC' in (ROOT/'.github/workflows/validate.yml').read_text(),'RC4 s
 check('CommonApplicationData' in launcher and "$root=Join-Path $programData 'TEVA-State'" in launcher,'ProgramData state root')
 check('Run-RC5-QC' in (ROOT/'.github/workflows/validate.yml').read_text(),'RC5 suite included in both Windows shells')
 check('Run-RC6-QC' in (ROOT/'.github/workflows/validate.yml').read_text(),'RC6 suite included in both Windows shells')
+check('Run-RC7-QC' in (ROOT/'.github/workflows/validate.yml').read_text(),'RC7 suite included in both Windows shells')
+for rel in ('core/IncidentEvidence.psm1','core/Investigation.psm1'):
+    check((ROOT/rel).is_file() and rel in launcher,'RC7 manifested advisory helper: '+rel)
+for rel in ('tests/Run-RC7-QC.ps1','tests/test_report_replay.py','docs/RC7-REVIEW.md','modules/CryptoNative.cs'):
+    check((ROOT/rel).is_file(),'RC7 source member: '+rel)
+lexical((ROOT/'tests/Run-RC7-QC.ps1').read_text(),'Run-RC7-QC.ps1')
 check('Write-TevaDesktopReport' in (ROOT/'core/Engine.psm1').read_text() and 'FileMode]::CreateNew' in (ROOT/'core/Reporting.psm1').read_text(),'single no-overwrite Desktop report source')
 check('Stable release blocked:' in (ROOT/'.github/workflows/release.yml').read_text(),'explicit candidate-only release guard')
 check('core/Guidance.psm1' in launcher,'advisory module mandatory in manifest')

@@ -1,12 +1,13 @@
 $ErrorActionPreference='Stop'
 Import-Module "$PSScriptRoot/../core/Common.psm1"
+Import-Module "$PSScriptRoot/../core/IncidentEvidence.psm1"
 Import-Module "$PSScriptRoot/Installer.psm1" -Prefix TaskMsi
 function Get-TevaTaskId($Task){
     if($Task.Path -eq '\Microsoft\Windows\UpdateOrchestrator\USO_UxBroker'){return 'task.USO_UxBroker'}
     return 'task.'+(Get-TevaHash ([string]$Task.Path)).Substring(0,20)
 }
 function Get-TevaTaskTargets($Task){
-    [xml]$x=$Task.Xml
+    $x=Read-TevaBoundedXml ([string]$Task.Xml)
     foreach($a in @($x.Task.Actions.ChildNodes|Where-Object NodeType -eq Element)){
         if($a.LocalName -ne 'Exec'){[pscustomobject]@{State='OtherAction';Path=''};continue}
         # Only machine-independent environment variables. User-profile and relative commands are not expanded as administrator.
@@ -15,20 +16,36 @@ function Get-TevaTaskTargets($Task){
         $path=[regex]::Replace($path,'(?i)%SystemDrive%',{param($m) [IO.Path]::GetPathRoot($env:SystemRoot).TrimEnd('\')})
         if($path -notmatch '^[A-Za-z]:\\' -or $path -match '%' -or $path.Substring(2).Contains(':')){[pscustomobject]@{State='UnresolvedPath';Path=''};continue}
         try{$item=Get-Item -LiteralPath $path -Force -ErrorAction Stop;$state=if($item.PSIsContainer){'UnexpectedType'}else{'Present'}}catch{$state=if($_.CategoryInfo.Category -eq 'ObjectNotFound'){'Missing'}else{'Inaccessible'}}
-        [pscustomobject]@{State=$state;Path=$path}
+        [pscustomobject]@{State=$state;Path=$path;HasArguments=[bool]([string]$a.Arguments);HasWorkingDirectory=[bool]([string]$a.WorkingDirectory)}
     }
 }
-function Get-TevaWindowsTargetHints([string]$Path){
+function Get-TevaTaskDefinitionEvidence($Task,$Targets){
+    $x=Read-TevaBoundedXml ([string]$Task.Xml);$principals=@($x.SelectNodes('//*[local-name()="Principals"]/*[local-name()="Principal"]'))
+    $logon=@(foreach($principal in $principals){$v=[string]$principal.LogonType;if($v -in @('Password','S4U','InteractiveToken','Group','ServiceAccount','InteractiveTokenOrPassword','None')){$v}else{'Unspecified'}})
+    $runLevel=@(foreach($principal in $principals){$v=[string]$principal.RunLevel;if($v -in @('HighestAvailable','LeastPrivilege')){$v}else{'Unspecified'}})
+    [pscustomobject]@{Actions=@($Targets).Count;PrincipalCount=$principals.Count;LogonTypes=($logon -join ',');RunLevels=($runLevel -join ',');ArgumentsPresent=@($Targets|Where-Object {$_.HasArguments}).Count;WorkingDirectoryPresent=@($Targets|Where-Object {$_.HasWorkingDirectory}).Count}
+}
+function Get-TevaWindowsTargetHints([string]$Path,[string]$TaskId){
     $root=Join-Path $env:SystemRoot 'WinSxS\Manifests';$leaf=[IO.Path]::GetFileName($Path);$stem=[IO.Path]::GetFileNameWithoutExtension($leaf)
     if($stem -notmatch '^[A-Za-z0-9_-]{3,80}$' -or -not (Test-TevaTrustedDirectory $root)){return 'No trusted bounded component-manifest lookup available'}
-    $found=0
+    $filters=@("*$stem*.manifest");if($TaskId -eq 'task.USO_UxBroker'){$filters+=@('*updateorchestrator*.manifest','*usocore*.manifest')}
+    $found=0;$destinationMatches=0;$scanned=0;$seen=@{};$settings=[Xml.XmlReaderSettings]::new();$settings.DtdProcessing=[Xml.DtdProcessing]::Prohibit;$settings.XmlResolver=$null;$settings.MaxCharactersInDocument=2097152
     try{
-        foreach($m in @(Get-ChildItem -LiteralPath $root -Filter ("*$stem*.manifest") -File -ErrorAction Stop|Select-Object -First 32)){
-            if($m.Length -gt 2097152 -or -not (Test-TevaTrustedDirectory $m.FullName)){continue}
-            try{$xml=[xml]::new();$xml.XmlResolver=$null;$xml.Load($m.FullName);foreach($node in @($xml.SelectNodes('//*[local-name()="file"]'))){if($node.GetAttribute('name') -ieq $leaf){$found++;break}}}catch{}
-        }
+        foreach($filter in $filters){foreach($m in @(Get-ChildItem -LiteralPath $root -Filter $filter -File -ErrorAction Stop|Select-Object -First 32)){
+            if($seen.ContainsKey($m.FullName) -or $m.Length -gt 2097152 -or -not (Test-TevaTrustedDirectory $m.FullName)){continue};$seen[$m.FullName]=$true;$scanned++
+            $reader=$null
+            try{$reader=[Xml.XmlReader]::Create($m.FullName,$settings);$xml=[xml]::new();$xml.XmlResolver=$null;$xml.Load($reader)
+                foreach($node in @($xml.SelectNodes('//*[local-name()="file"]'))){
+                    if($node.GetAttribute('name') -ine $leaf){continue};$found++
+                    $dest=$node.GetAttribute('destinationPath');$expanded=''
+                    if($dest -match '^\$\(runtime\.system32\)(\\[A-Za-z0-9_.-]+)*\\?$'){$expanded=(Join-Path $env:SystemRoot ('System32'+$dest.Substring(19)))}
+                    elseif($dest -match '^\$\(runtime\.windows\)(\\[A-Za-z0-9_.-]+)*\\?$'){$expanded=$env:SystemRoot+$dest.Substring(18)}
+                    if($expanded -and (Join-Path $expanded $leaf) -ieq $Path){$destinationMatches++}
+                }
+            }catch{}finally{if($reader){$reader.Dispose()}}
+        }}
     }catch{return 'Component-manifest lookup unavailable'}
-    return "Bounded filename-based component manifest matches: $found; installed ownership and compatibility not established"
+    return "Bounded manifests inspected $scanned; filename declarations $found; exact declared destination candidates $destinationMatches; installed package ownership, protection and applicability not established"
 }
 $script:TaskInventoryLimit=2000
 function New-TevaTaskInventoryObservation([int]$Count,[int]$Limit){
@@ -46,7 +63,7 @@ function Get-TevaTaskInventory {
     }
 }
 function Get-TevaObservation($Context){
-    $count=0;$investigate=$Context.PSObject.Properties['InvestigatedModules'] -and 'Tasks' -in @($Context.InvestigatedModules);$scans=0
+    $count=0;$investigate=$Context.PSObject.Properties['InvestigatedModules'] -and 'Tasks' -in @($Context.InvestigatedModules);$scans=0;$osScans=0
     foreach($task in (Get-TevaTaskInventory)){
         $count++;$id=Get-TevaTaskId $task
         $verify=@();if($Context.PSObject.Properties['VerifyTasks']){$verify=@($Context.VerifyTasks|Where-Object Issue -eq $id)}
@@ -70,10 +87,11 @@ function Get-TevaObservation($Context){
                     if($path.StartsWith($env:SystemRoot.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)){
                         if($Context.Host.Build -ge 22621){$recovery='Windows-directory target; Windows Update repair reinstall may be available in Settings > System > Recovery; requires authorization and restart; protection and ownership not established'}
                         else{$recovery='Windows-directory target; compatible Windows repair installation requires authorization; protection and ownership not established'}
-                        try{$recovery+='; '+(Get-TevaWindowsTargetHints $path)}catch{}
+                        if($osScans -lt 2){$osScans++;try{$recovery+='; '+(Get-TevaWindowsTargetHints $path $id)}catch{$recovery+='; manifest inquiry unavailable'}}else{$recovery+='; OS manifest inquiry budget exhausted'}
                     }
-                    $code=$lastCode
-                    New-TevaObservation $id 'Blocked' "Task last result $($code.Hex) ($($code.Category)); current target missing; $recovery" '' @() 'Configuration' @{TaskPathHash=(Get-TevaHash (([string]$task.Path).ToLowerInvariant()));LastResult=$code.Hex};continue
+                    $code=$lastCode;$definition=Get-TevaTaskDefinitionEvidence $task $targets
+                    $recovery+="; registered actions $($definition.Actions), principals $($definition.PrincipalCount), logon $($definition.LogonTypes), run level $($definition.RunLevels), argument-bearing actions $($definition.ArgumentsPresent), working-directory actions $($definition.WorkingDirectoryPresent); task was not executed"
+                    New-TevaObservation $id 'Blocked' "Task last result $($code.Hex) ($($code.Category)); current target missing; $recovery" '' @() 'Configuration' @{TaskPathHash=(Get-TevaHash (([string]$task.Path).ToLowerInvariant()));TargetHash=(Get-TevaHash $path.ToLowerInvariant());LastResult=$code.Hex;Definition=$definition};continue
                 }
                 if(-not $investigate){New-TevaObservation $id 'Blocked' 'Missing program executable; exact MSI ownership investigation pending';continue}
                 if($scans -ge 2){New-TevaObservation $id 'Blocked' 'Missing program executable; bounded MSI ownership investigation budget exhausted';continue};$scans++

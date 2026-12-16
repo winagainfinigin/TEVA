@@ -34,3 +34,7 @@ Reporting.psm1 builds incident and passing-check views after convergence. These 
 The launcher resolves the explicit mode before state initialization. Default Diagnostics forbids ordinary repair; standard active modes do not authorize deep methods unless explicitly requested. The existing planner and independent worker enforce the derived flags. Recovery rollback requires an explicit matching journal key. Task enumeration reaching its existing bound reports Unknown with coverage metadata rather than a passing inventory; it does not authorize repair.
 
 RC6: the planner records every applicable blocker and chooses a fixed precedence. Worker dependencies are rechecked under the existing mutation lock. A keyed conflict review in Recovery mode appends an immutable annotation only after historical and current identity checks. See RECOVERY.md.
+
+## RC7 supplemental evidence boundary
+
+The structured event parser and advisory investigation providers add report-only context. They do not produce planner observations or method authorization. The engine dispatches fixed read-only advisory workers after convergence, records bounded results, then gathers the second event sample. Shared activity and lifetime matches are correlation candidates, never proof of a causal chain. Historical assessments do not modify journal records. See [RC7 review](RC7-REVIEW.md) for unsupported operations and qualification boundaries.

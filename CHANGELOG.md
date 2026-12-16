@@ -1,5 +1,12 @@
 # TEVA changelog
 
+## 1.5.0-rc7
+
+- Add bounded structured event leads, activity correlation, worker provenance and explicit sampling budgets.
+- Add read-only supplemental investigations, task destination candidates, AppX dependency inventory and alternative firewall/folder checks.
+- Expand incident and historical assessments without expanding repair authorization or changing journal schema.
+- Add RC7 fixture tests; native qualification pending.
+
 ## 1.5.0-rc6
 
 - Deterministic planner blocker precedence and issue-local invalid method refusal; locked worker dependency rechecks and failure-stage metadata.

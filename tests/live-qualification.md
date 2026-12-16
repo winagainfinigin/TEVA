@@ -112,3 +112,7 @@ Native qualification is necessary; CI development remains paused. Record actual 
 ## RC6 (pending)
 
 Test conflict review for both supported outcomes, wrong key/build/user, changed record bytes, absent or unsafe backup, ambiguous transaction, busy servicing and existing annotation; original journal must remain byte-identical. Test dependency changes between planning and worker dispatch; service identity drift before every datastore step; report redaction and opt-out; user/volume changes and stale history; retention rotation across caps. Native and live qualification are pending.
+
+## RC7 additional native qualification (pending)
+
+Use a disposable Windows VM and both PowerShell editions. Run RC7 fixtures and Diagnostics. Verify XML parsing against real events without retaining raw secrets; test missing channels, protected tokens, locale variants, worker timeouts, reused PIDs, optional feature absence, current-user AppX inventory, WinSxS manifest access, and default report redaction. Confirm WSL, Docker, firewall policy, credentials, task registration, backup allocations and existing service settings are unchanged by advisory collection. Exercise each provider separately with its intended workload; inventory success is not end-to-end qualification. No automatic repair method was added.

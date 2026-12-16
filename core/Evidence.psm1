@@ -1,5 +1,6 @@
 $ErrorActionPreference='Stop'
 Import-Module "$PSScriptRoot/Common.psm1" -ErrorAction Stop
+Import-Module "$PSScriptRoot/IncidentEvidence.psm1" -ErrorAction Stop
 function Get-TevaEventRoute($Policy,[string]$Provider,[int]$Id){
     $exact=@($Policy.Rules|Where-Object {$_.Provider -eq $Provider -and $_.EventId -eq $Id})
     if($exact.Count -eq 1){return [pscustomobject]@{Category=$exact[0].Category;Classification='ExactSignatureCandidate';Reference=$exact[0].Reference;Requirement=$exact[0].Required}}
@@ -13,7 +14,7 @@ function Get-TevaStructuredEvent($Event){
     $result=[pscustomobject]@{SubjectHash='';SubjectKind='';Code='';CodeField=''}
     try{
         $raw=$Event.ToXml();if(-not $raw -or $raw.Length -gt 65536){return $result}
-        $xml=[xml]::new();$xml.XmlResolver=$null;$xml.LoadXml($raw)
+        $xml=Read-TevaBoundedXml $raw
         foreach($d in @($xml.Event.EventData.Data|Select-Object -First 64)){
             if($d -isnot [System.Xml.XmlElement]){continue}
             $name=$d.GetAttribute('Name');$value=$d.InnerText
@@ -55,22 +56,23 @@ function Get-TevaEventEvidence {
         [scriptblock]$Metadata={param($name) Get-WinEvent -ListLog $name -ErrorAction Stop},
         [scriptblock]$Read={param($name,$since,$limit) Get-WinEvent -FilterHashtable @{LogName=$name;StartTime=$since;Level=1,2,3} -MaxEvents $limit -ErrorAction Stop},
         [ValidateRange(1,5000)][int]$PerChannel=1500,[ValidateRange(1,100000)][int]$TotalLimit=24000,
-        [ValidateRange(1,5000)][int]$ChannelLimit=400,[ValidateRange(1,75)][int]$Seconds=65,[ValidateRange(0,2147483647)][int]$ChannelCursor=0,[string]$RunId='')
-    $counts=[Collections.Generic.List[object]]::new();$hints=@();$channels=[Collections.Generic.List[object]]::new();$searchCorrupt=$false
+        [ValidateRange(0,2000)][int]$DetailLimit=1200,[ValidateRange(1,5000)][int]$ChannelLimit=400,[ValidateRange(1,75)][int]$Seconds=65,[ValidateRange(0,2147483647)][int]$ChannelCursor=0,[string]$RunId='')
+    $details=[Collections.Generic.List[object]]::new();$detailsOmitted=0;$counts=[Collections.Generic.List[object]]::new();$hints=@();$channels=[Collections.Generic.List[object]]::new();$searchCorrupt=$false
     $timer=[Diagnostics.Stopwatch]::StartNew();$since=(Get-Date).AddHours(-48);$sampled=0;$readable=0;$incomplete=$false;$discovery='NotAttempted'
     if($Skip){return [pscustomobject]@{Status='Skipped';Discovery=$discovery;SearchCorrupt=$false;Counts=@();FolderHints=@();Channels=@();Sampled=0;Unexamined=0}}
     # The policy enriches reports only. A route never authorizes a mutation.
     $policy=Get-Content -LiteralPath "$PSScriptRoot/../policy/event-signatures.json" -Raw -Encoding UTF8|ConvertFrom-Json
     $catalog=@{'Desktop'='b4bfcc3a-db2c-424c-b029-7fe99a87c641';'Documents'='fdd39ad0-238f-46af-adb4-6c85480369c7';'Favorites'='1777f761-68ad-4d8a-87bd-30b759fa33dd';'Downloads'='374de290-123f-4565-9164-39c4925e467b'}
-    $priority=@('System','Application','Microsoft-Windows-Known Folders/Operational','Microsoft-Windows-KnownFolders/Operational','Microsoft-Windows-Store/Operational','Microsoft-Windows-StateRepository/Operational','Microsoft-Windows-DNS-Client/Operational','Microsoft-Windows-WMI-Activity/Operational','Microsoft-Windows-TaskScheduler/Operational','Microsoft-Windows-Hyper-V-VmSwitch-Operational','Microsoft-Windows-PowerShell/Operational','PowerShellCore/Operational')
+    $priority=@('System','Application','Microsoft-Windows-Known Folders/Operational','Microsoft-Windows-KnownFolders/Operational','Microsoft-Windows-Known Folders API Service','Microsoft-Windows-WinRM/Operational','Microsoft-Windows-Store/Operational','Microsoft-Windows-StateRepository/Operational','Microsoft-Windows-DNS-Client/Operational','Microsoft-Windows-WMI-Activity/Operational','Microsoft-Windows-TaskScheduler/Operational','Microsoft-Windows-Hyper-V-VmSwitch-Operational','Microsoft-Windows-PowerShell/Operational','PowerShellCore/Operational')
     $discovered=@();try{$discovered=@(& $Discover|Where-Object {$_});$discovery='Enumerated'}catch{$discovery='Unavailable';$incomplete=$true}
     $rotation=Get-TevaRotatedChannels $priority $discovered $ChannelCursor
     $logs=@($rotation.Logs)
     # Metadata is required to determine channel type. Excluded/disabled channels do
     # not consume the enabled-channel read budget; the wall clock still bounds all metadata.
     $processed=0;$readAttempts=0;$extraVisited=0;$routeCache=@{}
+    $budgetStop='EnumerationCompleted'
     foreach($log in $logs){
-        if($readAttempts -ge $ChannelLimit -or $sampled -ge $TotalLimit -or $timer.Elapsed.TotalSeconds -ge $Seconds){$incomplete=$true;break}
+        if($readAttempts -ge $ChannelLimit -or $sampled -ge $TotalLimit -or $timer.Elapsed.TotalSeconds -ge $Seconds){$incomplete=$true;$budgetStop=if($timer.Elapsed.TotalSeconds -ge $Seconds){'TimeBudget'}elseif($sampled -ge $TotalLimit){'RecordBudget'}else{'ChannelReadBudget'};break}
         $processed++;if($log -notin $priority){$extraVisited++};$events=@();$state='Unavailable';$n=0;$errorCode=0;$omitted=0;$oldest=$null;$creation=$null;$recordCount=$null
         try{
             $meta=& $Metadata $log
@@ -86,12 +88,15 @@ function Get-TevaEventEvidence {
             $n=$events.Count;$sampled+=$n;$readable++
             $state=if($n -ge $limit){$incomplete=$true;'Capped'}elseif($n){'Read'}else{'Empty'}
             # Group by provider, ID, version and severity. Do not persist raw XML or messages.
-            $grouped=@{}
+            $grouped=@{};$detailCounts=@{};$channelDetails=0
             foreach($e in $events){
                 try{
                     if($null -eq $e.Level -or [int]$e.Level -notin @(1,2,3) -or -not $e.ProviderName){$omitted++;continue}
                     $provider=[string]$e.ProviderName;$id=[int]$e.Id;$version=[int]$e.Version;$level=[int]$e.Level
                     $key="$provider|$id|$version|$level"
+                    if($details.Count -lt $DetailLimit -and $channelDetails -lt 64 -and [int]$detailCounts[$key] -lt 8 -and $timer.Elapsed.TotalSeconds -lt ($Seconds-2)){
+                        try{$details.Add((Get-TevaEventRecordDetail $e $log $RunId));$channelDetails++;$detailCounts[$key]=1+[int]$detailCounts[$key]}catch{$detailsOmitted++}
+                    }else{$detailsOmitted++}
                     $structured=Get-TevaStructuredEvent $e;$execution=Get-TevaPowerShellExecution $e $RunId
                     if(-not $grouped.ContainsKey($key)){
                         $routeKey="$provider|$id"
@@ -130,6 +135,6 @@ function Get-TevaEventEvidence {
     $status=if(-not $readable){'Unavailable'}elseif($incomplete){'Partial'}elseif(-not $sampled){'Empty'}else{'Sampled'}
     $nextCursor=0
     if($rotation.ExtraCount){$nextCursor=($rotation.Offset+$extraVisited)%$rotation.ExtraCount}
-    [pscustomobject]@{ChannelCursor=$rotation.Offset;NextChannelCursor=$nextCursor;EnabledChannelReadAttempts=$readAttempts;MetadataExamined=$processed;Status=$status;Discovery=$discovery;SearchCorrupt=$searchCorrupt;Counts=@($counts.ToArray());FolderHints=@($hints|Sort-Object -Unique);Channels=@($channels.ToArray());Sampled=$sampled;Unexamined=($logs.Count-$processed);WindowStartUtc=$since.ToUniversalTime().ToString('o');Excluded=@('Security','Analytical','Debug','Nonstandard severity');ElapsedSeconds=[math]::Round($timer.Elapsed.TotalSeconds,1)}
+    [pscustomobject]@{Details=@($details.ToArray());DetailOmitted=$detailsOmitted;DetailLimit=$DetailLimit;BudgetStop=$budgetStop;ChannelCursor=$rotation.Offset;NextChannelCursor=$nextCursor;EnabledChannelReadAttempts=$readAttempts;MetadataExamined=$processed;Status=$status;Discovery=$discovery;SearchCorrupt=$searchCorrupt;Counts=@($counts.ToArray());FolderHints=@($hints|Sort-Object -Unique);Channels=@($channels.ToArray());Sampled=$sampled;Unexamined=($logs.Count-$processed);WindowStartUtc=$since.ToUniversalTime().ToString('o');Excluded=@('Security','Analytical','Debug','Nonstandard severity');ElapsedSeconds=[math]::Round($timer.Elapsed.TotalSeconds,1)}
 }
 Export-ModuleMember -Function Get-TevaEventEvidence,Get-TevaEventRoute,Get-TevaStructuredEvent,Get-TevaRotatedChannels,Get-TevaPowerShellExecution
