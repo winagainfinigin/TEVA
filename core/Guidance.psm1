@@ -15,6 +15,12 @@ function Get-TevaRecommendations($Report,$Ledger,[int]$Build){
         if(@($Report.Pending|Where-Object Issue -in $ids).Count){
             New-TevaSuggestion $id 'ReconcileFirst' 'Review the pending method/state and actual current state before any retry. For supported rollback conflicts see the explicit keyed conflict review in docs/RECOVERY.md; no automatic replay.' 'See docs/RECOVERY.md and the pending attempt in report.json.' '' 'Do not erase the ledger or dispatch the same mutation again.';continue
         }
+        if($id -eq 'platform.tpm-restart'){
+            New-TevaSuggestion $id 'InvestigateIfAffected' 'Review restart prerequisites, including accessible recovery information, and perform a normal restart only when authorized. Then run Diagnostics again; check the marker and test the original authentication symptom.' 'Get-Tpm RestartPending and same-machine cross-boot comparison.' 'https://learn.microsoft.com/powershell/module/trustedplatformmodule/get-tpm' 'Do not clear TPM, delete credentials, or change protectors.';continue
+        }
+        if($id -like 'service-transition.*'){
+            New-TevaSuggestion $id 'InvestigateIfAffected' 'Check the intended dependent feature and repeat bounded SCM checkpoint observation. If a restart is appropriate and authorized, compare the original service transition and feature after reboot.' 'QueryServiceStatusEx checkpoint, wait hint, SCM status and service-specific logs.' 'https://learn.microsoft.com/windows/win32/api/winsvc/ns-winsvc-service_status_process' 'Do not terminate shared service host processes or force-enable optional services.';continue
+        }
         if($kind -eq 'DiagnosticLimitation'){
             if($id -eq 'dns.hosts-access'){
                 New-TevaSuggestion $id 'NoFaultEstablished' 'If DNS works, leave permissions alone. If a hosts mapping actually fails, compare the configured hosts path and intended mapping with the resolver result, then correlate the specific denied operation.' 'DNS Client 1012, configured DataBasePath, actual service-context access versus administrator access.' 'https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues' 'Do not reset hosts ACLs or weaken process protection because token access was denied.'

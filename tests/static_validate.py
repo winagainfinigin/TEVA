@@ -118,6 +118,11 @@ for rel in ('core/IncidentEvidence.psm1','core/Investigation.psm1'):
 for rel in ('tests/Run-RC7-QC.ps1','tests/test_report_replay.py','docs/RC7-REVIEW.md','modules/CryptoNative.cs'):
     check((ROOT/rel).is_file(),'RC7 source member: '+rel)
 lexical((ROOT/'tests/Run-RC7-QC.ps1').read_text(),'Run-RC7-QC.ps1')
+check('Run-RC8-QC' in (ROOT/'.github/workflows/validate.yml').read_text(),'RC8 suite wired to both Windows shells')
+check('core/DiagnosticDepth.psm1' in launcher and (ROOT/'core/DiagnosticDepth.psm1').is_file(),'RC8 helper manifested')
+lexical((ROOT/'tests/Run-RC8-QC.ps1').read_text(),'Run-RC8-QC.ps1')
+check((ROOT/'docs/RC8-REVIEW.md').is_file() and (ROOT/'tests/test_rc8_replay.py').is_file(),'RC8 qualification and replay files')
+check('ConfigurationPreserved' in (ROOT/'core/Planner.psm1').read_text() and 'Declared configuration preservation blocks ordinary repair' in (ROOT/'core/Worker.ps1').read_text(),'preservation at planner and worker')
 check('Write-TevaDesktopReport' in (ROOT/'core/Engine.psm1').read_text() and 'FileMode]::CreateNew' in (ROOT/'core/Reporting.psm1').read_text(),'single no-overwrite Desktop report source')
 check('Stable release blocked:' in (ROOT/'.github/workflows/release.yml').read_text(),'explicit candidate-only release guard')
 check('core/Guidance.psm1' in launcher,'advisory module mandatory in manifest')

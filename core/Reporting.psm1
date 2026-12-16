@@ -21,7 +21,8 @@ function Get-TevaIncidentSummary($Rows){
     }
     foreach($key in @($groups.Keys|Sort-Object)){
         $rows=@($groups[$key]);$classification='EvidenceIncomplete'
-        if($key -in @('firewall.effective-access','dns.hosts-access')){$classification='DiagnosticLimitation'}
+        if($key -eq 'platform.tpm-restart' -and @($rows|Where-Object {$_.Data -and $_.Data.RestartPending -eq $true}).Count){$classification='AwaitingRestartVerification'}
+        elseif($key -in @('firewall.effective-access','dns.hosts-access')){$classification='DiagnosticLimitation'}
         elseif($key -eq 'service.MapsBroker' -and @($rows|Where-Object {$_.Data -and $_.Data.PSObject.Properties['RetirementCandidate'] -and $_.Data.RetirementCandidate}).Count){$classification='RetirementCandidate'}
         elseif(@($rows|Where-Object State -eq 'Fault').Count){$classification='ConfirmedScopedFault'}
         elseif(@($rows|Where-Object {$_.Module -eq 'Services' -and $_.Data -and $_.Data.Status -eq 'Stopped' -and $_.Data.Start -eq 2 -and $_.Reason -match 'codes? [1-9][0-9]*'}).Count){$classification='ConfirmedRuntimeFault'}
@@ -39,14 +40,14 @@ function Get-TevaIncidentDetails($Report,$Correlations,$Advisory,$Guidance){
         $methods=@($plans|Where-Object Method|ForEach-Object Method|Sort-Object -Unique)
         $blockers=@($plans|ForEach-Object {if($_.PSObject.Properties['Blockers'] -and $_.Blockers){$_.Blockers}else{$_.Disposition}}|Where-Object {$_ -and $_ -ne 'Ready'}|Sort-Object -Unique)
         $eligibility=if(@($plans|Where-Object Disposition -eq 'Ready').Count){'EligibleAtFinalPlan_NotExecuted'}elseif($methods.Count){'ImplementedMethodBlocked'}elseif($incident.Classification -match '^Confirmed'){'NoEligibleImplementedMethod'}else{'FaultOrApplicabilityNotEstablished'}
-        $confidence=switch($incident.Classification){'ConfirmedConfigurationDefect'{'ConfirmedScopedConfigurationOnly'} 'ConfirmedRuntimeFault'{'ConfirmedScopedRuntimeOnly'} 'ConfirmedScopedFault'{'ConfirmedWithinObservationScope'} 'DiagnosticLimitation'{'NoFaultEstablished_AccessLimitation'} 'RetirementCandidate'{'LifecycleCandidate_NotProven'} default{'InsufficientEvidence'}}
+        $confidence=switch($incident.Classification){'AwaitingRestartVerification'{'ConfirmedRestartMarker_NotFunctionalFailure'} 'ConfirmedConfigurationDefect'{'ConfirmedScopedConfigurationOnly'} 'ConfirmedRuntimeFault'{'ConfirmedScopedRuntimeOnly'} 'ConfirmedScopedFault'{'ConfirmedWithinObservationScope'} 'DiagnosticLimitation'{'NoFaultEstablished_AccessLimitation'} 'RetirementCandidate'{'LifecycleCandidate_NotProven'} default{'InsufficientEvidence'}}
         $matches=@($Correlations|Where-Object Issue -in $ids|Select-Object -First 12 Provider,EventId,EventCode,CodeMatchesCurrent,SubjectSampleCount)
         $invest=@($Report.Investigations|Where-Object Module -in $modules|Select-Object Module,Completed,Reason,QualifiedBefore,QualifiedAfter)
-        $supplemental=@();if($Advisory){$supplemental=@($Advisory.Results|Where-Object {$_.Module -in $modules -or ($incident.Id -eq 'task.USO_UxBroker' -and $_.Family -eq 'Update')}|Select-Object Family,State,Reason)}
+        $supplemental=@();if($Advisory){$supplemental=@($Advisory.Results|Where-Object {$_.Module -in $modules -or ($incident.Id -eq 'task.USO_UxBroker' -and $_.Family -eq 'Update')}|Select-Object Family,State,Reason,Facts,Utc)}
         $advice=@($Guidance|Where-Object Issue -eq $incident.Id|Select-Object -First 1)
         $timestamps=@($rows|ForEach-Object {if($_.PSObject.Properties['ObservedUtc']){$_.ObservedUtc}}|Where-Object {$_}|Sort-Object -Unique)
         $next=if($advice.Count){$advice[0].NextStep}else{'Establish current feature impact and exact component ownership before selecting any repair.'}
-        [pscustomobject]@{Id=$incident.Id;Modules=$modules;Classification=$incident.Classification;Confidence=$confidence;ObservationTimes=$timestamps;Facts=@($incident.Observations|Select-Object Id,State,Level,Reason);Corroboration=$matches;Impact='End-to-end impact not established by these scoped observations';Ownership='See observation evidence; no additional ownership conclusion inferred';Intent='Not independently established; preserve current configuration';Investigations=$invest;Supplemental=$supplemental;Eligibility=$eligibility;Methods=$methods;Blockers=$blockers;Next=$next;Verification='Reproduce original symptom in intended context; verify exact target and relevant scoped postcondition independently; restart test only when relevant and authorized'}
+        [pscustomobject]@{Id=$incident.Id;Modules=$modules;Classification=$incident.Classification;Confidence=$confidence;ObservationTimes=$timestamps;Facts=@($incident.Observations|Select-Object Id,State,Level,Reason);Corroboration=$matches;Impact='End-to-end impact not established by these scoped observations';Ownership='See observation evidence; no additional ownership conclusion inferred';Intent=$(if('ConfigurationPreserved' -in $blockers){'User-declared preservation; current fault is not hidden'}else{'Not independently established; preserve current configuration'});Investigations=$invest;Supplemental=$supplemental;Eligibility=$eligibility;Methods=$methods;Blockers=$blockers;Next=$next;Verification='Reproduce original symptom in intended context; verify exact target and relevant scoped postcondition independently; restart test only when relevant and authorized'}
     }
 }
 function Get-TevaIncidentDetailText($Details){
@@ -59,7 +60,7 @@ function Get-TevaIncidentDetailText($Details){
         foreach($m in @($d.Corroboration)){"    Same-identity event candidate: $($m.Provider)/$($m.EventId); code $($m.EventCode); matches current code $($m.CodeMatchesCurrent); not proof of cause."}
         if(-not $d.Corroboration.Count){'    No exact event-to-observation correlation established in this bounded sample.'}
         foreach($iv in @($d.Investigations)){"    Adapter $($iv.Module): completed $($iv.Completed); $($iv.Reason); qualified observations $($iv.QualifiedBefore) -> $($iv.QualifiedAfter)"}
-        foreach($iv in @($d.Supplemental)){"    Supplemental $($iv.Family): $($iv.State); $($iv.Reason)"}
+        foreach($iv in @($d.Supplemental)){"    Supplemental $($iv.Family): $($iv.State); $($iv.Reason); UTC $($iv.Utc)";foreach($fact in @($iv.Facts|Select-Object -First 4)){"      $($fact.Check): $($fact.Outcome) - $($fact.Fact). Limit: $($fact.Limit)"}}
         if(-not $d.Investigations.Count -and -not $d.Supplemental.Count){'    No additional investigation dispatched; implemented observation is the available evidence.'}
         "    Next: $($d.Next)"
         "    Verify: $($d.Verification)"
@@ -72,6 +73,7 @@ function Get-TevaEventLeadText($Leads){
         $signatures=@($lead.Signatures|Where-Object {$_ -match '^[A-Za-z0-9_. /-]{1,200}$'}|Select-Object -First 8)
         "  $($lead.Id) | $($lead.Correlation) | $($lead.SampleRecords) sampled detail records | newest $($lead.NewestUtc) | $($signatures -join ', ')"
         if($lead.Codes.Count){"    Structured codes (provider-specific unless explicitly typed): $(@($lead.Codes|Select-Object -First 12) -join ', ')"}
+        if($lead.Interpretations.Count){"    Interpretation: $($lead.Interpretations -join '; ')"}
         if($lead.Metrics.Count){"    Selected numeric event fields (not measured present performance): $($lead.Metrics -join ', ')"}
         "    Linked sampled activities: $($lead.RelatedActivityMatches); provenance: $($lead.Provenance -join ', '); unconfirmed event lead, not a repair trigger."
     }

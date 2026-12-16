@@ -11,7 +11,9 @@ function Get-QualifiedServiceDependencies($Service){
     }
     return $result
 }
+Import-Module "$PSScriptRoot/../core/DiagnosticDepth.psm1" -ErrorAction Stop
 function Get-TevaObservation($Context) {
+    if($Context.PSObject.Properties['ObserveTransitions'] -and $Context.ObserveTransitions){try{Get-TevaServiceTransitionRows}catch{New-TevaObservation 'service-transition.coverage' 'Unknown' 'Transition inventory unavailable'}}
     foreach ($name in @($names+@(Get-Service|Where-Object {$_.StartType -eq 'Automatic' -and $_.Name -match '^[A-Za-z0-9_.-]+$'}|ForEach-Object Name)|Sort-Object -Unique)) {
         $id="service.$name"
         try {

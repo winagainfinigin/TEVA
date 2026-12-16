@@ -1,3 +1,3 @@
-# TEVA 1.5.0-rc7 QC
+# TEVA 1.5.0-rc8 QC
 
-See RC7-REVIEW.md and Run-RC7-QC.ps1. Offline structure and packaging tests are separate from native qualification.
+See RC8-REVIEW.md and Run-RC8-QC.ps1. Offline structure and packaging tests are separate from native qualification.

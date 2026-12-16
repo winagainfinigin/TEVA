@@ -25,13 +25,14 @@ try{
         $stage='Module';$mods=@(Read-TevaJson "$PSScriptRoot/../policy/modules.json")
         if($q.Module -notin @($mods|ForEach-Object Name)){throw 'Invalid module'}
         Import-Module "$PSScriptRoot/../modules/$($q.Module).psm1" -Force
-        if($q.Operation -eq 'Probe'){$stage='Probe';$value=@(Get-TevaObservation $q.Context)}
+        if($q.Operation -eq 'Probe'){$stage='Probe';$q.Context|Add-Member NoteProperty ObserveTransitions $true -Force;$value=@(Get-TevaObservation $q.Context)}
         elseif($q.Operation -eq 'Investigate'){$stage='Investigate';
             if(-not (Get-Command Get-TevaInvestigation -ErrorAction SilentlyContinue)){throw 'Investigation adapter unavailable'}
             $value=@(Get-TevaInvestigation $q.Context)
         }
         elseif($q.Operation -eq 'Repair'){$stage='Authorization';
             if($q.Context.Options.ReadOnly -or $q.Context.Options.Mode -notin @('Repair','DeepRepair','TargetedRepair','Resume')){throw 'Read-only or unauthorized mode cannot mutate'}
+            if($q.Context.Options.PSObject.Properties['PreserveIssue'] -and $q.Observation.Id -in @($q.Context.Options.PreserveIssue)){throw 'Declared configuration preservation blocks ordinary repair'}
             $defs=(Read-TevaJson "$PSScriptRoot/../policy/repair-definitions.json").Methods
             $d=@($defs|Where-Object {$_.Id -eq $q.Method -and $_.Module -eq $q.Module})
             if($d.Count -ne 1 -or ($d[0].Deep -and -not $q.Context.Options.Deep) -or ($d[0].Online -and $q.Context.Options.Offline)){throw 'Method authorization mismatch'}

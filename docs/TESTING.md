@@ -20,7 +20,7 @@ if($bad){throw "Parser errors: $bad"}
 if($LASTEXITCODE){throw 'VerifyRelease failed'}
 & $exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\tests\Run-Tests.ps1 -NativeSmoke
 if($LASTEXITCODE){throw 'NativeSmoke failed'}
-foreach($name in @('Run-StateAndEvent-QC','Run-Review-QC','Run-Approved-QC','Run-TEVA-QC','Run-RC2-QC','Run-RC3-QC','Run-RC4-QC','Run-RC5-QC','Run-RC6-QC','Run-RC7-QC')){
+foreach($name in @('Run-StateAndEvent-QC','Run-Review-QC','Run-Approved-QC','Run-TEVA-QC','Run-RC2-QC','Run-RC3-QC','Run-RC4-QC','Run-RC5-QC','Run-RC6-QC','Run-RC7-QC','Run-RC8-QC')){
     & $exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File (Join-Path 'tests' ($name+'.ps1'))
     if($LASTEXITCODE){throw "Fixture failed: $name"}
 }
@@ -33,3 +33,5 @@ The last command defaults to Diagnostics, with no ordinary repair or journal rec
 Additional native fixtures: `Run-StateAndEvent-QC.ps1 -NativeAcl`, `Run-TEVA-QC.ps1 -NativeMigration`, `Run-RC5-QC.ps1 -NativeExport`. Run in both shells. `Run-RC6-QC.ps1` covers pure/helper and source-contract assertions; it does not execute a real conflict recovery or Windows mutation. For native fault injection and full live qualification see [live qualification](../tests/live-qualification.md). Stable artifacts remain gated until reviewed evidence covers the exact commit and manifest.
 
 RC7 adds `Run-RC7-QC.ps1` for synthetic structured XML, bounded advisory routing, PID lifetime, incident decisions and historical classification. Native execution remains pending. The optional `python3 tests/test_report_replay.py <original-rc6-report.txt>` checks the supplied text regression case; raw event XML and private reports are not distributed. It does not establish native provider results or repair effectiveness.
+
+RC8 adds `Run-RC8-QC.ps1` for native-SCM decision fixtures, TPM restart/boot comparison, bounded hosts parsing, provider-specific event fields, preservation blocking and adaptive read-only follow-ups. It must pass in both Windows shells before use. `python3 tests/test_rc8_replay.py <RC7-report> <targeted-diagnostic-report>` checks externally supplied regression inputs only; they are not shipped. Live service, VSS, resolver and TPM verification still require a disposable native client VM.

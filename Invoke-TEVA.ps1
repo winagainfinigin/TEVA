@@ -4,6 +4,7 @@ param(
     [ValidateSet('Repair','DeepRepair','TargetedRepair','Diagnostics','Verify','Resume','Recovery','VerifyRelease')][string]$Mode='Diagnostics',
     [ValidateSet('Services','EventLog','KnownFolders','Installer','Defender','DNS','Counters','WMI','AppxStore','WindowsUpdate','Firewall','Search','Tasks','Storage','Platform','Drivers')][string[]]$Target=@(),
     [switch]$NoDesktopReport,[switch]$NoReportRedaction,[switch]$Offline,[switch]$RefreshPackageDiscovery,[switch]$KeepPrivateMsiLog,[switch]$PruneInactiveWorkerTemps,[switch]$Conservative,[switch]$SkipEventHistory,[switch]$AuthorizeDeepRepairs,[switch]$AllowRetiredMapsMitigation,[switch]$AllowSearchCatalogReset,
+    [ValidatePattern('^[A-Za-z0-9_.-]{1,180}$')][string[]]$PreserveIssue=@(),[switch]$SavePreserveIntent,
     [ValidatePattern('^[a-f0-9]{64}$')][string]$UndoMapsAttempt='',
     [ValidatePattern('^[a-f0-9]{64}$')][string]$ResolveConflictAttempt='',
     [ValidatePattern('^[A-Za-z0-9.-]{1,100}$')][string]$AppxPackageName='',
@@ -245,7 +246,7 @@ function Read-Manifest([string]$Root){
         if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ine $h){throw "Hash mismatch: $rel"}
         $map[$rel]=$h
     }
-    foreach($required in @('Invoke-TEVA.ps1','core/Engine.psm1','core/Worker.ps1','core/Common.psm1','core/Planner.psm1','core/Evidence.psm1','core/History.psm1','core/Reporting.psm1','core/Retention.psm1','core/Guidance.psm1','core/Recovery.psm1','core/IncidentEvidence.psm1','core/Investigation.psm1','policy/modules.json','policy/repair-definitions.json')){if(-not $map.ContainsKey($required)){throw "Required manifest entry absent: $required"}}
+    foreach($required in @('Invoke-TEVA.ps1','core/Engine.psm1','core/Worker.ps1','core/Common.psm1','core/Planner.psm1','core/Evidence.psm1','core/History.psm1','core/Reporting.psm1','core/Retention.psm1','core/Guidance.psm1','core/Recovery.psm1','core/IncidentEvidence.psm1','core/Investigation.psm1','core/DiagnosticDepth.psm1','policy/modules.json','policy/repair-definitions.json')){if(-not $map.ContainsKey($required)){throw "Required manifest entry absent: $required"}}
     [pscustomobject]@{Hash=$hash;Files=$map}
 }
 $priorModulePath=$env:PSModulePath
@@ -258,6 +259,8 @@ if($ResolveConflictAttempt -and ($Mode -ne 'Recovery' -or $UndoMapsAttempt)){thr
 if($Mode -eq 'TargetedRepair' -and -not $Target.Count){throw 'TargetedRepair requires -Target'}
 Write-Host 'TEVA: checking release integrity...'
 $manifest=Read-Manifest $PSScriptRoot
+if($SavePreserveIntent -and $Mode -ne 'Diagnostics'){throw 'Saving preservation intent requires Diagnostics mode'}
+if(@($PreserveIssue).Count -gt 128){throw 'Preservation list exceeds 128 entries'}
 if($Mode -eq 'VerifyRelease'){Write-Host "Manifest verified: $($manifest.Hash); files $($manifest.Files.Count). Hash consistency is not publisher authentication.";return}
 $principal=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
 if(-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'Run PowerShell as Administrator'}
@@ -323,7 +326,7 @@ try{
     }
     # No unmanifested module is staged. Runtime does not execute from the download folder.
     Import-Module (Join-Path $stage 'core/Engine.psm1') -Force -ErrorAction Stop
-    $opts=[pscustomobject]@{Mode=$Mode;Target=@($Target);NoDesktopReport=[bool]$NoDesktopReport;NoReportRedaction=[bool]$NoReportRedaction;ResolveConflictAttempt=$ResolveConflictAttempt;Offline=[bool]$Offline;RefreshPackageDiscovery=[bool]$RefreshPackageDiscovery;KeepPrivateMsiLog=[bool]$KeepPrivateMsiLog;PruneInactiveWorkerTemps=[bool]$PruneInactiveWorkerTemps;SkipEventHistory=[bool]$SkipEventHistory;Deep=$authorization.Deep;ReadOnly=$authorization.ReadOnly;Reconcile=($authorization.Reconcile -and -not $ResolveConflictAttempt);AllowRetiredMapsMitigation=[bool]$AllowRetiredMapsMitigation;AllowSearchCatalogReset=[bool]$AllowSearchCatalogReset;UndoMapsAttempt=$UndoMapsAttempt;AppxPackageName=$AppxPackageName;MsiSourceDirectory=$MsiSourceDirectory;DnsTestName=$DnsTestName;MaxPasses=$MaxPasses;MaxActions=$MaxActions}
+    $opts=[pscustomobject]@{Mode=$Mode;Target=@($Target);PreserveIssue=@($PreserveIssue);SavePreserveIntent=[bool]$SavePreserveIntent;NoDesktopReport=[bool]$NoDesktopReport;NoReportRedaction=[bool]$NoReportRedaction;ResolveConflictAttempt=$ResolveConflictAttempt;Offline=[bool]$Offline;RefreshPackageDiscovery=[bool]$RefreshPackageDiscovery;KeepPrivateMsiLog=[bool]$KeepPrivateMsiLog;PruneInactiveWorkerTemps=[bool]$PruneInactiveWorkerTemps;SkipEventHistory=[bool]$SkipEventHistory;Deep=$authorization.Deep;ReadOnly=$authorization.ReadOnly;Reconcile=($authorization.Reconcile -and -not $ResolveConflictAttempt);AllowRetiredMapsMitigation=[bool]$AllowRetiredMapsMitigation;AllowSearchCatalogReset=[bool]$AllowSearchCatalogReset;UndoMapsAttempt=$UndoMapsAttempt;AppxPackageName=$AppxPackageName;MsiSourceDirectory=$MsiSourceDirectory;DnsTestName=$DnsTestName;MaxPasses=$MaxPasses;MaxActions=$MaxActions}
     Invoke-TevaFramework $opts $root $manifest.Hash $lease | Out-Null
 }finally{
     if($lock){$lock.Dispose()}

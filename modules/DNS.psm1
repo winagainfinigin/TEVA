@@ -1,5 +1,6 @@
 $ErrorActionPreference='Stop'
 Import-Module "$PSScriptRoot/../core/Common.psm1"
+Import-Module "$PSScriptRoot/../core/DiagnosticDepth.psm1" -ErrorAction Stop
 function Get-HostsCacheObservation {
     $id='dns.hosts-cache'
     try{
@@ -38,6 +39,15 @@ function Get-HostsCacheObservation {
     }catch{return (New-TevaObservation $id 'Unknown' ('Hosts-cache functional probe failed: '+$_.Exception.HResult))}
 }
 function Get-TevaObservation($Context) {
+    try{
+        $db=[Environment]::ExpandEnvironmentVariables([string](Get-ItemPropertyValue -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' -Name DataBasePath));$path=Join-Path $db 'hosts'
+        if(-not (Test-TevaNormalPath $path)){throw 'Hosts path unverified'}
+        $stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
+        try{if($stream.Length -gt 1048576){throw 'Hosts budget'};$buffer=New-Object byte[] ([int]$stream.Length);$read=0;while($read -lt $buffer.Length){$n=$stream.Read($buffer,$read,$buffer.Length-$read);if($n -le 0){throw 'Short read'};$read+=$n};if($stream.Length -ne $buffer.Length){throw 'Hosts changed'}}finally{$stream.Dispose()}
+        $structure=Get-TevaHostsStructure $buffer
+        $state=if($structure.Outcome -eq 'Parsed' -and -not $structure.Malformed){'Healthy'}else{'Unknown'}
+        New-TevaObservation 'dns.hosts-structure' $state "Encoding $($structure.Encoding); $($structure.Outcome); entries $($structure.Entries); syntax candidates $($structure.Malformed); repeated names $($structure.RepeatedNames); no file contents exported; resolver compatibility not inferred" '' @() 'Observation'
+    }catch{New-TevaObservation 'dns.hosts-structure' 'Unknown' 'Bounded hosts structure query unavailable; preserve configured file'}
     Get-HostsCacheObservation
     try {$udp=[Net.Sockets.UdpClient]::new(0);try {New-TevaObservation 'dns.udp-bind' 'Healthy' 'IPv4 ephemeral UDP socket allocation succeeded' '' @() 'Functional'}finally{$udp.Dispose()}} catch {New-TevaObservation 'dns.udp-bind' 'Unknown' 'UDP bind failed; identify owner/pressure before changing port policy'}
     try {$null=Get-DnsClientNrptPolicy -Effective;New-TevaObservation 'dns.nrpt' 'Healthy' 'Effective policy enumeration succeeded; namespace behavior not verified' '' @() 'Observation'}catch{New-TevaObservation 'dns.nrpt' 'Unknown' 'Effective policy query failed; preserve VPN and policy rules'}

@@ -16,7 +16,7 @@ function Get-TevaAttemptKey($HostState,$Row,$Definition,$DependencyFingerprint='
 }
 function Get-TevaDisposition($Blockers){
     # Explicit fixed precedence; no condition can turn a blocked method Ready.
-    foreach($name in @('ReconcileRequired','ServicingReconcileRequired','UnknownOrDuplicateMethod','ReadOnly','OperationPolicyNotCleared','DeepAuthorizationRequired','Offline','DependencyUnverified','PreviouslyAttemptedEquivalentPayload','PreviouslyAttempted','AlreadyAttemptedThisRun')){
+    foreach($name in @('ReconcileRequired','ServicingReconcileRequired','UnknownOrDuplicateMethod','ConfigurationPreserved','ReadOnly','OperationPolicyNotCleared','DeepAuthorizationRequired','Offline','DependencyUnverified','PreviouslyAttemptedEquivalentPayload','PreviouslyAttempted','AlreadyAttemptedThisRun')){
         if($name -in @($Blockers)){return $name}
     }
     if(@($Blockers).Count){throw 'Unrecognized planner blocker'}
@@ -42,6 +42,7 @@ function Get-TevaPlan($HostState,$Rows,$Definitions,$Options,$Ledger,$Used){
             if($d.Risk -eq 'nontransactional' -and @($Ledger.Values|Where-Object {$_.Module -in @('Installer','WindowsUpdate','Drivers','Tasks') -and $_.State -in @('Pending','Interrupted','RebootPending','VerificationUnknown','RollbackPending','RollbackConflict')}).Count){$blockers+='ServicingReconcileRequired'}
             if($d.Deep -and -not $Options.Deep){$blockers+='DeepAuthorizationRequired'}
             if($d.Online -and $Options.Offline){$blockers+='Offline'}
+            if($Options.PSObject.Properties['PreserveIssue'] -and $r.Id -in @($Options.PreserveIssue)){$blockers+='ConfigurationPreserved'}
             if($Options.ReadOnly){$blockers+='ReadOnly'}
             if(-not (Test-TevaMethodPolicy $HostState $d)){$blockers+='OperationPolicyNotCleared'}
             if($Ledger.ContainsKey($key) -and $Ledger[$key].State -ne 'Skipped'){$blockers+='PreviouslyAttempted'}

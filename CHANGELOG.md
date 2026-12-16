@@ -1,5 +1,12 @@
 # TEVA changelog
 
+## 1.5.0-rc8
+
+- Sample SCM transition progress, independent TPM restart state and bounded hosts syntax.
+- Add provider-specific event evidence and targeted investigation expansion; no additional repair authorization.
+- Compare TPM restart markers across trusted prior runs; preserve journal history.
+- Add RC8 fixtures and qualification notes.
+
 ## 1.5.0-rc7
 
 - Add bounded structured event leads, activity correlation, worker provenance and explicit sampling budgets.

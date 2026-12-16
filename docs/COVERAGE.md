@@ -1,4 +1,4 @@
-# Repair coverage - 1.5.0-rc7
+# Repair coverage - 1.5.0-rc8
 
 Source implementations, not native qualification. 16 modules, 22 registered method definitions (including legacy registered HTTPS dispatch and one mitigation; definitions are not a count of independent repairs). Different acquisition routes do not imply different repairs. Verification labels reflect the observation, not end-to-end function.
 
@@ -25,10 +25,10 @@ Source implementations, not native qualification. 16 modules, 22 registered meth
 
 Exact XboxService E_NOINTERFACE recovery remains unproven. New acquisition uses the existing official Microsoft catalog or registered sources, not arbitrary web scraping or guessed packages. No confirmed exact Xbox payload was located during development. A source match is not equivalent to a new vendor-supported interface-registration repair. MSI reinstall may still fail. Missing protected Windows files require authorized compatible repair installation/update, not copying an arbitrary same-name file. No automatic protected OS repair install, generic COM reconstruction, StateRepository database repair, existing ACL reconstruction, WSL/HNS/SMB or boot/encryption repair, or general crash recovery. Unsupported Windows builds, optional APIs, nonlocal profiles, servicing locks, noninteractive users, unverified product ownership or relevant policy can block particular methods. No claimed universal coverage. No native qualification on this release.
 
-Reported no-fault, unavailable evidence and unimplemented recovery remain separate. See [current review](RC7-REVIEW.md) for release changes.
+Reported no-fault, unavailable evidence and unimplemented recovery remain separate. See [current review](RC8-REVIEW.md) for release changes.
 
 ## Help with issues outside automatic repair coverage
 
 After a completed run, review/redact the Desktop `TEVA-Report-*.txt`, upload it to your favorite AI assistant and ask for step-by-step fixes for the remaining confirmed issues, including those outside TEVA automatic repair coverage. Ask for read-only checks where the evidence is incomplete. See [the README prompt](../README.md#reports-and-optional-ai-assisted-troubleshooting). Verify the advice before acting; do not treat a missing implementation, historical event or inconclusive check as proof of a defect.
 
-RC7 adds read-only supplemental evidence and richer incident decisions; no additional repair method is registered. Exact component ownership, functional impact and authorization are still mandatory before a repair. See [RC7 review](RC7-REVIEW.md) for investigative coverage gaps.
+RC8 adds read-only supplemental evidence and richer incident decisions; no additional repair method is registered. Exact component ownership, functional impact and authorization are still mandatory before a repair. See [RC8 review](RC8-REVIEW.md) for investigative coverage gaps.
