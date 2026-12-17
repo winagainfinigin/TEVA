@@ -1,5 +1,11 @@
 # TEVA changelog
 
+## 1.5.0-rc9
+
+- Investigate TPM restart markers with independent read-only provisioning, attestation and physical-presence evidence; distinguish missing evidence from an inconclusive discrepancy.
+- Decode firmware requests and readiness flags, withhold unsafe restart advice, and reconcile observed changes across verified boots without inferring authentication success.
+- Add RC9 fixtures and reporting integration; retain existing repair methods, persistent state and journals unchanged. Native qualification pending.
+
 ## 1.5.0-rc8
 
 - Sample SCM transition progress, independent TPM restart state and bounded hosts syntax.

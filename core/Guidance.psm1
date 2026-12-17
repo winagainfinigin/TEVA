@@ -16,7 +16,16 @@ function Get-TevaRecommendations($Report,$Ledger,[int]$Build){
             New-TevaSuggestion $id 'ReconcileFirst' 'Review the pending method/state and actual current state before any retry. For supported rollback conflicts see the explicit keyed conflict review in docs/RECOVERY.md; no automatic replay.' 'See docs/RECOVERY.md and the pending attempt in report.json.' '' 'Do not erase the ledger or dispatch the same mutation again.';continue
         }
         if($id -eq 'platform.tpm-restart'){
-            New-TevaSuggestion $id 'InvestigateIfAffected' 'Review restart prerequisites, including accessible recovery information, and perform a normal restart only when authorized. Then run Diagnostics again; check the marker and test the original authentication symptom.' 'Get-Tpm RestartPending and same-machine cross-boot comparison.' 'https://learn.microsoft.com/powershell/module/trustedplatformmodule/get-tpm' 'Do not clear TPM, delete credentials, or change protectors.';continue
+            $next=switch($kind){
+                'PendingPhysicalPresenceOperation'{'Review the exact firmware operation, its owner and accessible recovery information before restarting. Do not approve a firmware prompt or assume a previous response describes the pending request.'}
+                'PhysicalPresencePrerequisite'{'Review detailed provisioning flags and exact pending operation before any restart; preserve current keys and recovery information.'}
+                'ConfirmedRestartRequirement'{'Confirm the pending physical-presence request is known and absent, and review detailed flags and accessible recovery information before considering the indicated authorized reboot or shutdown. Recheck diagnostics and the original symptom afterward.'}
+                'InconclusiveStatusDiscrepancy'{'No actionable TPM defect established. Preserve configuration; recheck the marker at a future independently appropriate restart, and investigate the original symptom only if it persists.'}
+                'ConfirmedScopedReadinessFailure'{'Investigate exact provisioning state, policy and affected feature; no automatic TPM repair is authorized.'}
+                'AttestationReadinessLimitation'{'Determine whether attestation is required and supported in the intended context; investigate the actual attestation symptom if present.'}
+                default{'Collect missing read-only TPM evidence; do not restart solely on the basis of an unverified marker, particularly if pending firmware operations are unknown.'}
+            }
+            New-TevaSuggestion $id 'EvidenceNeeded' $next 'Get-Tpm, Win32_Tpm readiness, physical-presence request/response and attestation readiness; same-machine boot comparison.' 'https://learn.microsoft.com/en-us/windows/win32/secprov/win32-tpm-isreadyinformation' 'Do not clear TPM, update firmware, delete credentials, change protectors, or submit/approve/cancel physical-presence requests based on this finding.';continue
         }
         if($id -like 'service-transition.*'){
             New-TevaSuggestion $id 'InvestigateIfAffected' 'Check the intended dependent feature and repeat bounded SCM checkpoint observation. If a restart is appropriate and authorized, compare the original service transition and feature after reboot.' 'QueryServiceStatusEx checkpoint, wait hint, SCM status and service-specific logs.' 'https://learn.microsoft.com/windows/win32/api/winsvc/ns-winsvc-service_status_process' 'Do not terminate shared service host processes or force-enable optional services.';continue

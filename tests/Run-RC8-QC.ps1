@@ -20,7 +20,7 @@ $first.WaitHint=0;Assert-RC8 ((Get-TevaTransitionAssessment $first $last 10000) 
 $native=@(Get-TevaServiceTransitionRows {[pscustomobject]@{Name='FixtureService';Status='StopPending'}} {param($name) [pscustomobject]@{State=3;Checkpoint=4;WaitHint=0;ExitCode=0}} 0)
 Assert-RC8 ($native.Count -eq 1 -and $native[0].State -eq 'Unknown' -and -not $native[0].Methods.Count) 'bounded transition fixture no method'
 $tpm=Get-TevaTpmRestartRow ([pscustomobject]@{TpmPresent=$true;TpmReady=$true;RestartPending=$true})
-Assert-RC8 ($tpm.State -eq 'Blocked' -and $tpm.Data.RestartPending -and -not $tpm.Methods.Count) 'ready TPM can require restart'
+Assert-RC8 ($tpm.State -eq 'Unknown' -and $tpm.Data.RestartPending -and -not $tpm.Methods.Count) 'ready TPM with incomplete evidence is inconclusive'
 $clear=Get-TevaTpmRestartRow ([pscustomobject]@{TpmPresent=$true;TpmReady=$true;RestartPending=$false})
 $old=[pscustomobject]@{Machine='fixture';Build=26100;UBR=1;BootIdentity='2024-01-01T01:00:00Z'}
 $new=[pscustomobject]@{Machine='fixture';Build=26100;UBR=1;BootIdentity='2024-01-01T02:00:00Z'}
