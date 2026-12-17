@@ -1,5 +1,10 @@
 # TEVA changelog
 
+## 1.5.0-rc10 (PARTIAL)
+
+- Continuation: exact component/package reference candidates and installed-state checks, read-only resource-protection inquiry, independent crypto context, scoped rotation, remaining-time worker limits and capability-gated virtual topology probes.
+- Scoped advisory scheduling, VSS query outcome reporting, crypto event notes, reduced unrelated probes, and staged runtime identity. See RC10 review for pending scope and qualification.
+
 ## 1.5.0-rc9
 
 - Investigate TPM restart markers with independent read-only provisioning, attestation and physical-presence evidence; distinguish missing evidence from an inconclusive discrepancy.

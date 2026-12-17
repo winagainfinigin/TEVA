@@ -1,4 +1,4 @@
-# Repair coverage - 1.5.0-rc9
+# Repair coverage - 1.5.0-rc10
 
 Source implementations, not native qualification. 16 modules, 22 registered method definitions (including legacy registered HTTPS dispatch and one mitigation; definitions are not a count of independent repairs). Different acquisition routes do not imply different repairs. Verification labels reflect the observation, not end-to-end function.
 

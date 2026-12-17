@@ -24,6 +24,10 @@ jobs:
         run: |
           set -euo pipefail
           version=$(cat VERSION.txt)
+          if python -c 'import json,sys; sys.exit(0 if "PARTIAL" in json.load(open("policy/compatibility.json"))["Qualification"] else 1)'; then
+            echo 'Partial development snapshot: release packaging blocked.' >&2
+            exit 1
+          fi
           if ! [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+-rc[0-9]+$ ]]; then
             echo 'Stable release blocked: native client qualification and explicit release gate review required.' >&2
             exit 1

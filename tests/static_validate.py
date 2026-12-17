@@ -54,6 +54,10 @@ def load_policy(name):
 runtime=[ROOT/'Invoke-TEVA.ps1',*sorted((ROOT/'core').glob('*.ps*')),*sorted((ROOT/'modules').glob('*.ps*')),*sorted((ROOT/'modules').glob('*.cs'))]
 for p in runtime:
     s=p.read_text(encoding='utf-8')
+    if p.name == 'ResourceProtection.cs':
+        s = s.replace('[DllImport("sfc.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]', '')
+    if p.name == 'Tasks.psm1':
+        s = s.replace("'System32\\WindowsPowerShell\\v1.0\\Modules\\Dism\\Dism.psd1'", '')
     check(not re.search(r'(?i)\b(?:dism(?:\.exe)?|sfc(?:\.exe)?|Invoke-Expression|Win32_Product|Clear-EventLog|Remove-AppxPackage|Disable-BitLocker|Clear-Tpm)\b',s),f'excluded token in {p.name}')
     if p.suffix in ('.ps1','.psm1','.psd1'):lexical(s,p.name)
 mods=load_policy('modules.json'); repair=load_policy('repair-definitions.json'); defs=repair['Methods']

@@ -26,7 +26,7 @@ function Get-TevaEventCodeDomain([string]$Provider,[int]$Id,[string]$Field,[stri
     if($Field -eq 'HResult'){return 'HRESULT'}
     return 'ProviderSpecific'
 }
-function Get-TevaProviderInterpretation([string]$Provider,[int]$Id,$Fields){
+function Get-TevaProviderInterpretation([string]$Provider,[int]$Id,$Fields,[string]$RunId=''){
     $notes=@();$numbers=@();$subjects=@();$codes=@()
     if($Provider -eq 'Microsoft-Windows-StorPort'){
         foreach($n in @('Command','SrbStatus','ScsiStatus','SenseKey','AddSense','AddSenseQ','RequestDuration_ms','QueueDepth')){
@@ -46,6 +46,29 @@ function Get-TevaProviderInterpretation([string]$Provider,[int]$Id,$Fields){
         if($Fields.AppPath -match '^[A-Za-z]:\\[^\r\n]+\.exe$'){$subjects+=[pscustomobject]@{Kind='AppPath';Hash=(Get-TevaHash $Fields.AppPath.ToLowerInvariant())}}
         $notes+='Crash event alone does not establish runtime corruption or vendor defect'
     }
+    elseif($Provider -in @('Microsoft-Windows-Crypto-NCrypt','Microsoft-Windows-Crypto-DPAPI','Microsoft-Windows-LiveId','Microsoft-Windows-WebAuthN','Microsoft-Windows-TPM-WMI','TPM')){
+        $notes+='Historical provider record; current key, credential, authentication or TPM function must be established independently'
+        if($Provider -eq 'Microsoft-Windows-Crypto-NCrypt'){
+            foreach($n in @('ErrorCode','HResult','Result','ResultCode','Status')){
+                $code=ConvertTo-TevaEventCode $Fields[$n]
+                if($code -eq '0x80090016'){$notes+='NCrypt NTE_BAD_KEYSET: keyset missing in reported operation; cause and present key availability unverified'}
+                elseif($code -eq '0x80090030'){$notes+='NCrypt NTE_DEVICE_NOT_READY: device not ready in reported operation; current TPM readiness unverified'}
+            }
+        }
+        if($Provider -eq 'Microsoft-Windows-WebAuthN'){
+            foreach($n in @('ErrorCode','HResult','Result','ResultCode')){
+                $code=ConvertTo-TevaEventCode $Fields[$n]
+                if($code -eq '0x80090030'){$notes+='WebAuthN device-not-ready HRESULT candidate; authenticator and operation not identified'}
+                elseif($code -eq '0x80090036'){$notes+='WebAuthN user-cancelled HRESULT candidate; not proof of credential corruption'}
+            }
+        }
+        if($Provider -eq 'Microsoft-Windows-Crypto-DPAPI'){$notes+='Correlate original protect/unprotect operation and security context; a different account or test blob cannot establish original secret availability'}
+        if($Provider -eq 'Microsoft-Windows-LiveId'){$notes+='Correlate original account/application and token operation; service status is not sign-in success'}
+        foreach($n in @('KeyName','KeyContainer','ContainerName','ApplicationId','UserSid','CredentialId','AuthenticatorId','KeyStorageProvider')){
+            if($RunId -and $Fields[$n]){$subjects+=[pscustomobject]@{Kind=$n;Hash=(Get-TevaHash ("$RunId|$n|"+[string]$Fields[$n]))}}
+        }
+        $notes=@($notes|Select-Object -Unique)
+    }
     elseif($Provider -eq 'Microsoft-Windows-StateRepository' -and $Id -eq 100 -and $Fields.ErrorCode -in @('0x15','21') -and $Fields.SQL -match '^misuse\b'){$notes+='SQLite misuse indication (21); not Win32 error 21 or proof of database corruption'}
     elseif($Provider -in @('Microsoft-Windows-AppXDeployment-Server','Microsoft-Windows-AppXDeploymentServer','Microsoft-Windows-AppXDeployment','Microsoft-Windows-AppModel-Runtime')){
         foreach($n in @('ErrorCode','HResult','Result','ResultCode')){if((ConvertTo-TevaEventCode $Fields[$n]) -eq '0x80073D02'){$notes+='Deployment resources in use (0x80073D02); not proof of a damaged installation';break}}
@@ -63,7 +86,7 @@ function Get-TevaProviderInterpretation([string]$Provider,[int]$Id,$Fields){
     [pscustomobject]@{Notes=$notes;Metrics=$numbers;Subjects=$subjects;Codes=$codes}
 }
 function Get-TevaEventRecordDetail($Event,[string]$Channel,[string]$RunId){
-    $r=[ordered]@{Channel=$Channel;Provider=[string]$Event.ProviderName;Id=[int]$Event.Id;Version=[int]$Event.Version;Level=[int]$Event.Level;Record=$Event.RecordId;Utc=$(if($Event.TimeCreated){$Event.TimeCreated.ToUniversalTime().ToString('o')}else{''});ProviderGuid='';Activity='';RelatedActivity='';ProcessHash='';ThreadId=$null;Task=$null;Opcode=$null;XmlStatus='Unavailable';Codes=@();Subjects=@();Metrics=@();ClientPid=$null;ClientLocal=$false;WmiOperation='';Interpretations=@()}
+    $r=[ordered]@{Channel=$Channel;Provider=[string]$Event.ProviderName;Id=[int]$Event.Id;Version=[int]$Event.Version;Level=[int]$Event.Level;Record=$Event.RecordId;Utc=$(if($Event.TimeCreated){$Event.TimeCreated.ToUniversalTime().ToString('o')}else{''});ProviderGuid='';Activity='';RelatedActivity='';ProcessHash='';ThreadId=$null;Task=$null;Opcode=$null;XmlStatus='Unavailable';Codes=@();Subjects=@();Metrics=@();ClientPid=$null;ClientLocal=$false;ClientProcessHash='';WmiOperation='';Interpretations=@()}
     # Record properties are independent of localized rendering. XML adds missing metadata.
     try{$r.ProviderGuid=Get-TevaSafeGuid $Event.ProviderId;$r.Activity=Get-TevaSafeGuid $Event.ActivityId;$r.RelatedActivity=Get-TevaSafeGuid $Event.RelatedActivityId;$r.Task=$Event.Task;$r.Opcode=$Event.Opcode;$r.ThreadId=$Event.ThreadId;if($RunId -and $Event.ProcessId -gt 0){$r.ProcessHash=Get-TevaHash "$RunId|$([long]$Event.ProcessId)"}}catch{}
     try{
@@ -92,21 +115,42 @@ function Get-TevaEventRecordDetail($Event,[string]$Channel,[string]$RunId){
             elseif($r.Provider -eq 'Microsoft-Windows-WMI-Activity' -and $name -eq 'Operation' -and $value -match '(?i)^(?:Start |End )?IWbemServices::(ExecQuery|ExecMethod|GetObject|CreateInstanceEnum|ExecNotificationQuery)\b'){$r.WmiOperation=$Matches[1]}
             elseif($name -eq 'ClientProcessId' -and $r.Provider -eq 'Microsoft-Windows-WMI-Activity' -and $value -match '^\d{1,10}$'){$r.ClientPid=[long]$value}
         }
+        if($RunId -and $r.ClientLocal -and $r.ClientPid -gt 0){$r.ClientProcessHash=Get-TevaHash "$RunId|$($r.ClientPid)"}
         foreach($code in $r.Codes){$code.Semantics=Get-TevaEventCodeDomain $r.Provider $r.Id $code.Field $code.Code $providerFields}
-        $interpret=Get-TevaProviderInterpretation $r.Provider $r.Id $providerFields
+        $interpret=Get-TevaProviderInterpretation $r.Provider $r.Id $providerFields $RunId
         $r.Interpretations=@($interpret.Notes);$r.Metrics=@($r.Metrics)+@($interpret.Metrics);$r.Subjects=@($r.Subjects)+@($interpret.Subjects);$r.Codes=@($r.Codes)+@($interpret.Codes)
     }catch{$r.XmlStatus='UnavailableOrRejected'}
     [pscustomobject]$r
 }
 function Get-TevaEventProvenance($Record,$Lifetimes){
+    $utc=Get-TevaUtc $Record.Utc
+    if($Record.Provider -eq 'Microsoft-Windows-WMI-Activity' -and $Record.Id -eq 5858 -and $Record.ClientLocal -and $Record.ClientProcessHash -and $utc){
+        $clients=@(foreach($life in @($Lifetimes)){if($life.ProcessHash -ne $Record.ClientProcessHash){continue};$start=Get-TevaUtc $life.StartUtc;$end=Get-TevaUtc $life.EndUtc;if($start -and $end -and $start -le $utc -and $utc -le $end){$life}})
+        if($clients.Count -eq 1){return 'WorkerWmiClientCandidate_NotProofOfCause'}
+    }
     if(-not $Record.ProcessHash){return 'NoEmitterIdentity'}
-    $utc=Get-TevaUtc $Record.Utc;if(-not $utc){return 'NoTimestamp'}
+    if(-not $utc){return 'NoTimestamp'}
     $matches=@(foreach($life in @($Lifetimes)){if($life.ProcessHash -ne $Record.ProcessHash){continue};$start=Get-TevaUtc $life.StartUtc;$end=Get-TevaUtc $life.EndUtc;if($start -and $end -and $start -le $utc -and $utc -le $end){$life}})
     if($matches.Count -ne 1){return 'UnresolvedEmitter'}
     if($matches[0].Outcome -eq 'Failed' -or $matches[0].Outcome -eq 'Timeout'){return 'WorkerEmissionCandidate_FailedWorker'}
+    if($Record.Provider -in @('Microsoft-Windows-PowerShell','PowerShellCore') -and $Record.Id -in @(4103,4104)){return 'WorkerScriptLoggingCandidate_NotProofOfFault'}
     return 'WorkerEmissionCandidate_NotProofOfCause'
 }
-function Get-TevaEventLeads($Evidence,$Lifetimes){
+function Get-TevaCryptoCurrentContext($Records,$CurrentRows,$Advisory){
+    $providers=@($Records|ForEach-Object Provider|Sort-Object -Unique)
+    $crypto=@($providers|Where-Object {$_ -in @('Microsoft-Windows-Crypto-NCrypt','Microsoft-Windows-Crypto-DPAPI','Microsoft-Windows-LiveId','Microsoft-Windows-WebAuthN','Microsoft-Windows-TPM-WMI','TPM')})
+    if(-not $crypto.Count){return}
+    foreach($provider in $crypto){
+        if($provider -in @('Microsoft-Windows-TPM-WMI','TPM')){
+            $current=@($CurrentRows|Where-Object Id -eq 'platform.tpm')
+            if($current.Count -eq 1){"$provider current basic TPM readiness classification: $($current[0].State); not the original operation"}else{"$provider current TPM readiness not uniquely sampled"}
+        }elseif($provider -eq 'Microsoft-Windows-Crypto-NCrypt'){
+            $facts=@($Advisory.Results|Where-Object Family -eq 'Identity'|ForEach-Object {$_.Facts}|Where-Object Check -eq 'crypto.providers')
+            if($facts.Count -eq 1 -and $facts[0].Outcome -eq 'Observed' -and $facts[0].Fact -match '^Software KSP status 0x[0-9A-F]{8}; platform KSP status 0x[0-9A-F]{8}$'){"$provider current provider-open sample: $($facts[0].Fact); original key operation not tested"}else{"$provider current provider-open sample unavailable"}
+        }else{"$provider original user/application operation not tested; service inventory cannot corroborate authentication or secret access"}
+    }
+}
+function Get-TevaEventLeads($Evidence,$Lifetimes,$CurrentRows=$null,$Advisory=$null){
     # Same activity is correlation evidence, not causality. No temporal-only merging.
     $records=@($Evidence.Details|Where-Object {$_});$seen=@{};$groups=@{};$activityIndex=@{}
     foreach($r in $records){
@@ -125,7 +169,7 @@ function Get-TevaEventLeads($Evidence,$Lifetimes){
         $linked=@($rows|Where-Object {$_.RelatedActivity -and $_.RelatedActivity -ne $_.Activity -and $activityIndex.ContainsKey($_.RelatedActivity)}|ForEach-Object RelatedActivity|Sort-Object -Unique)
         $metrics=@($rows|ForEach-Object {$_.Metrics}|Where-Object {$_}|Group-Object Field|ForEach-Object {"$($_.Name) max sampled $((($_.Group|Measure-Object Value -Maximum).Maximum))"})
         $provenance=@($rows|ForEach-Object {Get-TevaEventProvenance $_ $Lifetimes}|Group-Object|ForEach-Object {"$($_.Name):$($_.Count)"}|Sort-Object)
-        [pscustomobject]@{Id=('event-'+(Get-TevaHash $key).Substring(0,20));Correlation=$g.Kind;Signatures=$labels;SampleRecords=$rows.Count;Codes=$codes;Metrics=$metrics;Interpretations=@($rows|ForEach-Object {$_.Interpretations}|Where-Object {$_}|Sort-Object -Unique|Select-Object -First 12);RelatedActivityMatches=$linked.Count;NewestUtc=@($rows|ForEach-Object Utc|Sort-Object -Descending)[0];Provenance=$provenance;Classification='UnconfirmedEventLead';Meaning='Structured sample only; no functional fault, root cause, or repair authorization established'}
+        [pscustomobject]@{Id=('event-'+(Get-TevaHash $key).Substring(0,20));Correlation=$g.Kind;Signatures=$labels;SampleRecords=$rows.Count;Codes=$codes;Metrics=$metrics;Interpretations=@($rows|ForEach-Object {$_.Interpretations}|Where-Object {$_}|Sort-Object -Unique|Select-Object -First 12);RelatedActivityMatches=$linked.Count;NewestUtc=@($rows|ForEach-Object Utc|Sort-Object -Descending)[0];Provenance=$provenance;CurrentContext=@(Get-TevaCryptoCurrentContext $rows $CurrentRows $Advisory);Classification='UnconfirmedEventLead';Meaning='Structured sample only; no functional fault, root cause, or repair authorization established'}
     }
 }
 Export-ModuleMember -Function Get-TevaEventCodeDomain,Get-TevaProviderInterpretation,ConvertTo-TevaEventCode,Read-TevaBoundedXml,Get-TevaEventRecordDetail,Get-TevaEventProvenance,Get-TevaEventLeads

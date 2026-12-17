@@ -15,7 +15,7 @@ function Get-TevaTaskTargets($Task){
         $path=[regex]::Replace($path,'(?i)%SystemRoot%|%windir%',{param($m) $env:SystemRoot})
         $path=[regex]::Replace($path,'(?i)%SystemDrive%',{param($m) [IO.Path]::GetPathRoot($env:SystemRoot).TrimEnd('\')})
         if($path -notmatch '^[A-Za-z]:\\' -or $path -match '%' -or $path.Substring(2).Contains(':')){[pscustomobject]@{State='UnresolvedPath';Path=''};continue}
-        try{$item=Get-Item -LiteralPath $path -Force -ErrorAction Stop;$state=if($item.PSIsContainer){'UnexpectedType'}else{'Present'}}catch{$state=if($_.CategoryInfo.Category -eq 'ObjectNotFound'){'Missing'}else{'Inaccessible'}}
+        try{if([IO.Path]::GetFullPath($path) -ine $path -or $path -match '[\x00-\x1f*?]'){[pscustomobject]@{State='UnresolvedPath';Path=''};continue};$item=Get-Item -LiteralPath $path -Force -ErrorAction Stop;$state=if($item.PSIsContainer){'UnexpectedType'}else{'Present'}}catch{$state=if($_.CategoryInfo.Category -eq 'ObjectNotFound'){'Missing'}else{'Inaccessible'}}
         [pscustomobject]@{State=$state;Path=$path;HasArguments=[bool]([string]$a.Arguments);HasWorkingDirectory=[bool]([string]$a.WorkingDirectory)}
     }
 }
@@ -25,11 +25,57 @@ function Get-TevaTaskDefinitionEvidence($Task,$Targets){
     $runLevel=@(foreach($principal in $principals){$v=[string]$principal.RunLevel;if($v -in @('HighestAvailable','LeastPrivilege')){$v}else{'Unspecified'}})
     [pscustomobject]@{Actions=@($Targets).Count;PrincipalCount=$principals.Count;LogonTypes=($logon -join ',');RunLevels=($runLevel -join ',');ArgumentsPresent=@($Targets|Where-Object {$_.HasArguments}).Count;WorkingDirectoryPresent=@($Targets|Where-Object {$_.HasWorkingDirectory}).Count}
 }
+# Exact identity comparison: missing identity fields do not establish a match.
+function Get-TevaAssemblyKey($Node){
+    if(-not $Node){return ''}
+    $values=@(foreach($field in @('name','version','processorArchitecture','publicKeyToken','language')){[string]$Node.GetAttribute($field)})
+    if($values[0] -notmatch '^[A-Za-z0-9_.-]{1,160}$' -or $values[1] -notmatch '^\d+(\.\d+){3}$' -or $values[2] -notmatch '^[A-Za-z0-9_-]{1,16}$' -or $values[3] -notmatch '^[a-fA-F0-9]{16}$'){return ''}
+    if($values[4] -notmatch '^[A-Za-z0-9_-]{1,32}$'){return ''}
+    return ($values -join '|').ToLowerInvariant()
+}
+function Get-TevaPackageReferenceEvidence($AssemblyKeys,[string]$Stem,$Settings){
+    $result=[ordered]@{Scanned=0;ExactReferences=0;InstalledReferences=0;StateUnavailable=0;OtherStates=0;ReadFailures=0;Capped=$false}
+    if(-not @($AssemblyKeys).Count){return [pscustomobject]$result}
+    $root=Join-Path $env:SystemRoot 'servicing\Packages'
+    if(-not (Test-TevaTrustedDirectory $root)){$result.ReadFailures++;return [pscustomobject]$result}
+    $seen=@{};$budget=[Diagnostics.Stopwatch]::StartNew()
+    $filters=@("*$Stem*.mum")
+    foreach($key in @($AssemblyKeys|Select-Object -Unique -First 4)){
+        $name=($key -split '\|')[0];if($name -match '^[a-z0-9_.-]{3,160}$'){$filters+="*$name*.mum"}
+    }
+    foreach($filter in @($filters|Select-Object -Unique)){
+        if($result.Scanned -ge 32 -or $budget.Elapsed.TotalSeconds -ge 8){$result.Capped=$true;break}
+        try{$files=@(Get-ChildItem -LiteralPath $root -Filter $filter -File -ErrorAction Stop|Select-Object -First 33)}catch{$result.ReadFailures++;continue}
+        foreach($file in $files){
+            if($result.Scanned -ge 32 -or $budget.Elapsed.TotalSeconds -ge 8){$result.Capped=$true;break}
+            if($seen.ContainsKey($file.FullName)){continue};$seen[$file.FullName]=$true;$result.Scanned++
+            if($file.Length -gt 2097152 -or $file.BaseName -notmatch '^[A-Za-z0-9_.~-]{1,240}$' -or -not (Test-TevaTrustedDirectory $file.FullName)){continue}
+            $reader=$null
+            try{
+                $reader=[Xml.XmlReader]::Create($file.FullName,$Settings);$doc=[xml]::new();$doc.XmlResolver=$null;$doc.Load($reader)
+                # Only component declarations, not package dependencies or arbitrary same-name strings.
+                $match=$false
+                foreach($node in @($doc.SelectNodes('//*[local-name()="component"]/*[local-name()="assemblyIdentity"]'))){$key=Get-TevaAssemblyKey $node;if($key -and $key -in $AssemblyKeys){$match=$true;break}}
+                if(-not $match){continue};$result.ExactReferences++
+                if($result.ExactReferences -gt 3 -or $budget.Elapsed.TotalSeconds -ge 8){$result.StateUnavailable++;continue}
+                try{
+                    $modulePath=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\Modules\Dism\Dism.psd1'
+                    if(-not (Test-TevaTrustedDirectory $modulePath)){throw 'Servicing inventory module not trusted'}
+                    $servicingModule=Import-Module -Name $modulePath -PassThru -ErrorAction Stop
+                    $command=$servicingModule.ExportedCommands['Get-WindowsPackage'];if(-not $command){throw 'Servicing inventory command unavailable'}
+                    $package=@(& $command -Online -PackageName $file.BaseName -ErrorAction Stop)
+                    if($package.Count -eq 1 -and $package[0].PackageName -ieq $file.BaseName){if([string]$package[0].PackageState -eq 'Installed'){$result.InstalledReferences++}else{$result.OtherStates++}}else{$result.StateUnavailable++}
+                }catch{$result.StateUnavailable++}
+            }catch{$result.ReadFailures++}finally{if($reader){$reader.Dispose()}}
+        }
+    }
+    [pscustomobject]$result
+}
 function Get-TevaWindowsTargetHints([string]$Path,[string]$TaskId){
     $root=Join-Path $env:SystemRoot 'WinSxS\Manifests';$leaf=[IO.Path]::GetFileName($Path);$stem=[IO.Path]::GetFileNameWithoutExtension($leaf)
     if($stem -notmatch '^[A-Za-z0-9_-]{3,80}$' -or -not (Test-TevaTrustedDirectory $root)){return 'No trusted bounded component-manifest lookup available'}
     $filters=@("*$stem*.manifest");if($TaskId -eq 'task.USO_UxBroker'){$filters+=@('*updateorchestrator*.manifest','*usocore*.manifest')}
-    $found=0;$destinationMatches=0;$scanned=0;$seen=@{};$settings=[Xml.XmlReaderSettings]::new();$settings.DtdProcessing=[Xml.DtdProcessing]::Prohibit;$settings.XmlResolver=$null;$settings.MaxCharactersInDocument=2097152
+    $found=0;$destinationMatches=0;$scanned=0;$parseFailures=0;$payloadChecks=0;$payloadPresent=0;$signedPayloads=0;$identities=@();$assemblyKeys=@();$seen=@{};$settings=[Xml.XmlReaderSettings]::new();$settings.DtdProcessing=[Xml.DtdProcessing]::Prohibit;$settings.XmlResolver=$null;$settings.MaxCharactersInDocument=2097152
     try{
         foreach($filter in $filters){foreach($m in @(Get-ChildItem -LiteralPath $root -Filter $filter -File -ErrorAction Stop|Select-Object -First 32)){
             if($seen.ContainsKey($m.FullName) -or $m.Length -gt 2097152 -or -not (Test-TevaTrustedDirectory $m.FullName)){continue};$seen[$m.FullName]=$true;$scanned++
@@ -40,12 +86,24 @@ function Get-TevaWindowsTargetHints([string]$Path,[string]$TaskId){
                     $dest=$node.GetAttribute('destinationPath');$expanded=''
                     if($dest -match '^\$\(runtime\.system32\)(\\[A-Za-z0-9_.-]+)*\\?$'){$expanded=(Join-Path $env:SystemRoot ('System32'+$dest.Substring(19)))}
                     elseif($dest -match '^\$\(runtime\.windows\)(\\[A-Za-z0-9_.-]+)*\\?$'){$expanded=$env:SystemRoot+$dest.Substring(18)}
-                    if($expanded -and (Join-Path $expanded $leaf) -ieq $Path){$destinationMatches++}
+                    if($expanded -and (Join-Path $expanded $leaf) -ieq $Path){
+                        $destinationMatches++
+                        $identity=$xml.SelectSingleNode('/*[local-name()="assembly"]/*[local-name()="assemblyIdentity"]')
+                        if($identity){$key=Get-TevaAssemblyKey $identity;if($key){$assemblyKeys+= $key};$name=$identity.GetAttribute('name');$version=$identity.GetAttribute('version');$arch=$identity.GetAttribute('processorArchitecture');if($name -match '^[A-Za-z0-9_.-]{1,160}$' -and $version -match '^\d+(\.\d+){3}$' -and $arch -match '^[A-Za-z0-9_-]{1,16}$'){$identities+= "$name/$version/$arch"}}
+                        # Exact manifest-derived store directory only; no arbitrary filename search or copying.
+                        if($payloadChecks -lt 3 -and $m.BaseName -match '^[A-Za-z0-9_.-]{1,240}$' -and $leaf -match '^[A-Za-z0-9_.-]{1,100}$'){
+                            $payloadChecks++;$candidate=Join-Path (Join-Path (Split-Path -Parent $root) $m.BaseName) $leaf
+                            try{if((Test-TevaTrustedDirectory $candidate) -and (Test-Path -LiteralPath $candidate -PathType Leaf)){$payloadPresent++;if(Test-TevaMicrosoftFile $candidate){$signedPayloads++}}}catch{}
+                        }
+                    }
                 }
-            }catch{}finally{if($reader){$reader.Dispose()}}
+            }catch{$parseFailures++}finally{if($reader){$reader.Dispose()}}
         }}
     }catch{return 'Component-manifest lookup unavailable'}
-    return "Bounded manifests inspected $scanned; filename declarations $found; exact declared destination candidates $destinationMatches; installed package ownership, protection and applicability not established"
+    try{$packages=Get-TevaPackageReferenceEvidence @($assemblyKeys|Sort-Object -Unique) $stem $settings}catch{$packages=[pscustomobject]@{Scanned=0;ExactReferences=0;InstalledReferences=0;OtherStates=0;StateUnavailable=1;ReadFailures=1;Capped=$false}}
+    $protection='Unavailable'
+    try{if(-not ('Teva.ResourceProtection' -as [type])){Add-Type -Path "$PSScriptRoot/ResourceProtection.cs"};$protection=if([Teva.ResourceProtection]::IsProtected($Path)){'Protected'}else{'NotReportedProtected'}}catch{}
+    return "Bounded manifests inspected $scanned; parse failures $parseFailures; filename declarations $found; exact declared destination candidates $destinationMatches; component identities $(@($identities|Sort-Object -Unique|Select-Object -First 4) -join ', '); store payload candidates $payloadPresent of $payloadChecks checked; Microsoft signature candidates $signedPayloads; package manifests scanned $($packages.Scanned); exact component references $($packages.ExactReferences); installed package references $($packages.InstalledReferences); other package states $($packages.OtherStates); state unavailable $($packages.StateUnavailable); read failures $($packages.ReadFailures); cap reached $($packages.Capped); resource protection $protection; active winning component and recovery applicability not established; see RC10 review for supported operator recovery"
 }
 $script:TaskInventoryLimit=2000
 function New-TevaTaskInventoryObservation([int]$Count,[int]$Limit){

@@ -1,6 +1,6 @@
 {
   "Schema": 1,
-  "Release": "1.5.0-rc9",
+  "Release": "1.5.0-rc10",
   "Host": {
     "Architecture": [
       "AMD64",
@@ -15,7 +15,7 @@
     ],
     "Worker": "native inbox Windows PowerShell 5.1"
   },
-  "Qualification": "RC9 native parser, fixtures and live client qualification pending. Prior RC5 hosted fixtures do not qualify RC9.",
+  "Qualification": "PARTIAL RC10 development snapshot; native parser, fixtures and live client qualification pending. Not a complete RC10 release.",
   "Excluded": [
     "Server",
     "WinPE",

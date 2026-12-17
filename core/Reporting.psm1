@@ -77,6 +77,7 @@ function Get-TevaEventLeadText($Leads){
         "  $($lead.Id) | $($lead.Correlation) | $($lead.SampleRecords) sampled detail records | newest $($lead.NewestUtc) | $($signatures -join ', ')"
         if($lead.Codes.Count){"    Structured codes (provider-specific unless explicitly typed): $(@($lead.Codes|Select-Object -First 12) -join ', ')"}
         if($lead.Interpretations.Count){"    Interpretation: $($lead.Interpretations -join '; ')"}
+        if($lead.CurrentContext){"    Independent current context: $($lead.CurrentContext -join '; ')"}
         if($lead.Metrics.Count){"    Selected numeric event fields (not measured present performance): $($lead.Metrics -join ', ')"}
         "    Linked sampled activities: $($lead.RelatedActivityMatches); provenance: $($lead.Provenance -join ', '); unconfirmed event lead, not a repair trigger."
     }

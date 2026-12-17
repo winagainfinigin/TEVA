@@ -55,6 +55,7 @@ function Get-TevaRecommendations($Report,$Ledger,[int]$Build){
             $windowsTarget=@($rows|Where-Object {$_.Reason -match 'Windows-directory target'}).Count -gt 0
             if($windowsTarget){
                 $next='Inspect the task action, principal, target path and actual dependent feature behavior; establish exact installed Windows component ownership and whether the task is still supported on this build.'
+                if(@($rows|Where-Object {$_.Reason -match 'resource protection Protected;'}).Count){$next+=' Resource-protection membership was reported: review targeted System File Checker verification and Microsoft-managed protected-file recovery in docs/RC10-REVIEW.md; no automatic replacement authorized.'}
                 if($id -eq 'task.USO_UxBroker'){$next+=' Check Settings > Windows Update for actual update and notification failures.'}
                 if($Build -ge 22621){$next+=' If the feature is broken and Windows Update repair reinstall is offered in Settings > System > Recovery, review that supported option with a backup and explicit authorization; it requires a restart.'}
                 else{$next+=' If the feature is broken, review supported compatible repair-install options with a backup and explicit authorization.'}

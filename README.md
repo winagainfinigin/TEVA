@@ -1,4 +1,6 @@
-# TEVA - Total Event Viewer Analyzer | 1.5.0-rc9
+# TEVA - Total Event Viewer Analyzer | 1.5.0-rc10 (PARTIAL development snapshot)
+
+**Partial RC10 continuation overlay: expanded evidence correlation and scheduling; incomplete repair and native qualification. See docs/RC10-REVIEW.md.**
 
 TEVA is an experimental Windows 10 and Windows 11 diagnostic, event analysis and automated repair utility. It is designed to identify genuine system problems, distinguish them from historical errors and inconclusive diagnostics, and perform targeted repairs when sufficient evidence supports doing so.
 
@@ -36,7 +38,7 @@ See [repair coverage and limitations](docs/COVERAGE.md) for the actual method ga
 
 ## What TEVA deliberately does not do
 
-TEVA does not run DISM or SFC, clear or enable event logs, force-enable devices, apply blanket registry/ACL/configuration resets, rewrite power or security policy, disable encryption, reset application data or automatically reboot. It does not install a permanent agent or schedule background repairs. It does not claim a universal rollback, comprehensive event coverage or permanent repair.
+TEVA does not execute DISM or SFC repair commands (RC10 uses read-only servicing package inventory and resource-protection membership), clear or enable event logs, force-enable devices, apply blanket registry/ACL/configuration resets, rewrite power or security policy, disable encryption, reset application data or automatically reboot. It does not install a permanent agent or schedule background repairs. It does not claim a universal rollback, comprehensive event coverage or permanent repair.
 
 ## Requirements
 

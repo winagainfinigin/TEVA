@@ -1,3 +1,3 @@
-# TEVA 1.5.0-rc9 QC
+# TEVA 1.5.0-rc10 PARTIAL QC
 
-See RC9-REVIEW.md and Run-RC9-QC.ps1. Offline structure and packaging tests are separate from native qualification.
+Native PowerShell and live Windows qualification pending. See external checkpoint for executed offline checks.

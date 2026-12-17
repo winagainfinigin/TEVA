@@ -254,7 +254,7 @@ function Get-TevaHistoricalAssessment($Context,$Entries,$Rows){
 function Invoke-TevaAdvisoryInvestigations($Context,$Evidence,$Rows,[scriptblock]$Transport){
     $results=@();$timer=[Diagnostics.Stopwatch]::StartNew();$started=0
     $cursor=if($Context.PSObject.Properties['AdvisoryCursor']){[int]$Context.AdvisoryCursor}else{0}
-    $requests=@(Get-TevaAdvisoryRequests $Evidence $Rows $cursor)
+    $requests=@(Get-TevaAdvisoryRequests $Evidence $Rows $cursor @($Context.Options.Target))
     $eligible=@($requests|Where-Object {-not $Context.Options.Target -or $_.Module -in @($Context.Options.Target)})
     $queue=[Collections.Generic.List[object]]::new();foreach($request in $requests){$queue.Add($request)}
     $seen=@{}
@@ -262,23 +262,28 @@ function Invoke-TevaAdvisoryInvestigations($Context,$Evidence,$Rows,[scriptblock
         $req=$queue[$index];if($seen.ContainsKey($req.Family)){continue};$seen[$req.Family]=$true
         $result='DeferredBudget';$facts=@();$reason='Bounded advisory provider budget reached'
         if($Context.Options.Target -and $req.Module -notin @($Context.Options.Target)){$result='OutsideTarget';$reason='Targeted run excluded this provider'}
-        elseif($started -lt 8 -and $timer.Elapsed.TotalSeconds -le 120){
-            $started++;try{$r=& $Transport $Context 'Advisory' $req.Family 30 $req.InputRows ''
+        elseif($started -lt 8 -and $timer.Elapsed.TotalSeconds -lt 119){
+            $timeout=[Math]::Min(30,[int][Math]::Floor(120-$timer.Elapsed.TotalSeconds));$started++;try{$r=& $Transport $Context 'Advisory' $req.Family $timeout $req.InputRows ''
                 if($r.Ok){$result='Completed';$reason='Provider returned; inspect individual facts; no repair authorization';$facts=@($r.Value|Where-Object {$_ -and $_.Check -match '^[a-z0-9.-]{1,80}$' -and $_.Outcome -in @('Observed','Unavailable','Preserved') -and ([string]$_.Fact).Length -le 1500 -and ([string]$_.Limit).Length -le 500}|Select-Object -First 16)}else{$result='Unavailable';$reason=$r.Reason}
             }catch{$result='Unavailable';$reason='AdvisoryTransportException'}
         }
         # A completed snapshot inventory selects a distinct follow-up, never repeats the same provider.
         if($req.Family -eq 'Backup' -and $result -in @('Completed','Unavailable')){
-            if(-not $seen.ContainsKey('BackupIntent')){$queue.Insert($index+1,[pscustomobject]@{Family='BackupIntent';Module='Storage';InputRows=@()})}
+            if(-not $seen.ContainsKey('BackupIntent')){$queue.Insert($index+1,[pscustomobject]@{Family='BackupIntent';Module='Storage';InputRows=@();Priority=$req.Priority;EvidenceGap=$req.EvidenceGap;Scheduling='DistinctBackupFollowup'})}
         }
-        if($req.Family -eq 'BackupIntent' -and $result -in @('Completed','Unavailable') -and -not $seen.ContainsKey('BackupWriters')){$queue.Insert($index+1,[pscustomobject]@{Family='BackupWriters';Module='Storage';InputRows=@()})}
-        $results+=[pscustomobject]@{Family=$req.Family;Module=$req.Module;State=$result;Reason=$reason;Facts=$facts;Utc=[datetime]::UtcNow.ToString('o')}
+        if($req.Family -eq 'BackupIntent' -and $result -in @('Completed','Unavailable') -and -not $seen.ContainsKey('BackupWriters')){$queue.Insert($index+1,[pscustomobject]@{Family='BackupWriters';Module='Storage';InputRows=@();Priority=$req.Priority;EvidenceGap=$req.EvidenceGap;Scheduling='DistinctBackupFollowup'})}
+        if($req.Family -eq 'BackupWriters' -and ($result -eq 'Unavailable' -or @($facts|Where-Object {$_.Check -eq 'backup.writers' -and $_.Outcome -eq 'Unavailable'}).Count) -and -not $seen.ContainsKey('BackupWriterFallback')){
+            $queue.Insert($index+1,[pscustomobject]@{Family='BackupWriterFallback';Module='Storage';InputRows=@();Priority=$req.Priority;EvidenceGap=$req.EvidenceGap;Scheduling='PrimaryWriterQueryUnavailable'})
+        }
+        $results+=[pscustomobject]@{Family=$req.Family;Module=$req.Module;State=$result;Reason=$reason;Facts=$facts;Priority=$req.Priority;EvidenceGap=$req.EvidenceGap;Scheduling=$req.Scheduling;Utc=[datetime]::UtcNow.ToString('o')}
     }
     # Advance even if a provider timed out; do not retry it in this run.
-    $next=$cursor;if($requests.Count){$initialStarted=@($results|Where-Object {$_.Family -in @($requests.Family) -and $_.State -notin @('DeferredBudget','OutsideTarget')}).Count;$next=($cursor+[Math]::Max(1,$initialStarted))%$requests.Count}
+    $next=$cursor;if($eligible.Count){$next=($cursor%$eligible.Count+1)%$eligible.Count}
     [pscustomobject]@{Results=$results;NextCursor=$next;Started=$started;Eligible=$eligible.Count;ElapsedSeconds=[math]::Round($timer.Elapsed.TotalSeconds,1)}
 }
-function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[string]$Lease){
+function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[string]$Lease,$ReleaseIdentity=$null){
+    $engineVersion='1.5.0-rc10'
+    if($ReleaseIdentity -and ($ReleaseIdentity.Version -cne $engineVersion -or $ReleaseIdentity.ManifestHash -ine $ReleaseHash -or $ReleaseIdentity.StageRoot -ine (Split-Path -Parent $PSScriptRoot))){throw 'Executing engine release identity mismatch'}
     $id=[datetime]::UtcNow.ToString('yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,8)
     $run=Join-Path $StateRoot "runs\$id";New-TevaRuntimeDirectory $run
     $ledgerDir=Join-Path $StateRoot 'ledger';[IO.Directory]::CreateDirectory($ledgerDir)|Out-Null
@@ -315,7 +320,7 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
         $comparison=Compare-TevaEventHistory $baselineEvidence $beforeEvents
         Write-TevaJson (Join-Path $run 'event-history-comparison.json') @{Schema=1;PriorRun=$(if($previous){$previous.Run}else{$null});Comparison=$comparison}
     }catch{Write-Warning 'Event comparison unavailable; repairs remain independent'}
-    Write-TevaJson (Join-Path $run 'configuration.json') @{Schema=1;ReleaseHash=$ReleaseHash;Host=$ctx.Host;Options=$Options}
+    Write-TevaJson (Join-Path $run 'configuration.json') @{Schema=1;ReleaseHash=$ReleaseHash;ReleaseIdentity=$ReleaseIdentity;Host=$ctx.Host;Options=$Options}
     $modules=@(Get-TevaModuleOrder @(Read-TevaJson "$PSScriptRoot/../policy/modules.json"));$defs=(Read-TevaJson "$PSScriptRoot/../policy/repair-definitions.json").Methods
     if($Options.PSObject.Properties['ResolveConflictAttempt'] -and $Options.ResolveConflictAttempt){
         $ledger=Read-TevaLedger $ledgerDir $ctx.Host.Machine
@@ -343,6 +348,8 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
         Write-Host "Rollback: $($entry.State)"
     }
     $report=Invoke-TevaConvergence $ctx $modules $defs $ledgerDir $transport $beforeEvents
+    $report|Add-Member NoteProperty ReleaseIdentity $ReleaseIdentity -Force
+    Write-TevaJson (Join-Path $run 'report.json') $report
     $advisory=$report.AdvisoryInvestigations
     if($advisory){try{Write-TevaJson (Join-Path $run 'advisory-investigations.json') $advisory}catch{Write-Warning 'Supplemental evidence persistence unavailable'}}
     # Retain identical priority channels, but rotate remaining channels when coverage was partial.
@@ -379,7 +386,9 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
     $report|Add-Member NoteProperty TpmBootAssessment $tpmLifecycle -Force
     $outcome=if($report.Pending.Count){'PendingJournalReconciliation'}elseif($report.StopReason -in @('ActionBudget','PassBudget')){$report.StopReason}elseif(@($report.Incidents|Where-Object Classification -match '^Confirmed' | Where-Object Classification -ne 'ConfirmedRestartRequirement').Count){'Unresolved_ConfirmedScopedIssue'}elseif(@($report.Incidents|Where-Object Classification -eq 'PendingPhysicalPresenceOperation').Count){'PendingPhysicalPresenceOperation'}elseif(@($report.Incidents|Where-Object Classification -eq 'PhysicalPresencePrerequisite').Count){'PhysicalPresencePrerequisite'}elseif(@($report.Incidents|Where-Object Classification -eq 'ConfirmedRestartRequirement').Count){'AwaitingRestartVerification'}elseif($report.Incidents.Count){'Completed_WithDiagnosticLimitations'}else{'Completed_NoConfirmedFaults'}
     $report|Add-Member NoteProperty OutcomeClassification $outcome -Force
-    $lines=@("TEVA 1.5.0-rc9 $($Options.Mode)","Run: $id","Event history: $($ctx.Events.Status); after: $($afterEvents.Status) (optional, bounded)","Stop: $($report.StopReason)","Investigations attempted: $($report.Investigations.Count)","Methods attempted: $($report.Attempts.Count)","Verified scoped observations: $(@($report.Attempts|Where-Object State -eq Verified).Count)","Pending reconciliation: $($report.Pending.Count)",'No reboot initiated; no permanent repair claim.','')
+    $lines=@("TEVA $engineVersion PARTIAL $($Options.Mode)","Run: $id","Event history: $($ctx.Events.Status); after: $($afterEvents.Status) (optional, bounded)","Stop: $($report.StopReason)","Investigations attempted: $($report.Investigations.Count)","Methods attempted: $($report.Attempts.Count)","Verified scoped observations: $(@($report.Attempts|Where-Object State -eq Verified).Count)","Pending reconciliation: $($report.Pending.Count)",'No reboot initiated; no permanent repair claim.','')
+    if($ReleaseIdentity){$lines+="Runtime release: $($ReleaseIdentity.Version); stage $($ReleaseIdentity.StageId); manifest $($ReleaseIdentity.ManifestHash); source $($ReleaseIdentity.SourceVerification); stage $($ReleaseIdentity.StageVerification); $($ReleaseIdentity.Qualification)";$lines+='Exact source and stage paths are recorded in the private report.json, not the shareable summary.'}
+    else{$lines+='Runtime identity unavailable (direct engine invocation).'}
     $lines+="Outcome classification (scoped): $outcome"
     $lines+="Declared preservation (exact ordinary repair issue IDs): $($Options.PreserveIssue -join ', ')"
     $lines+="TPM cross-boot assessment: $tpmLifecycle; no repair or authentication success inferred."
@@ -401,6 +410,7 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
     $lines+='Historical target assessment (no journal change):'
     foreach($hrow in @($historical|Select-Object -First 100)){$lines+="  $($hrow.Module) / $($hrow.Issue) / $($hrow.Method): $($hrow.HistoricalState); $($hrow.CurrentAssessment); current grade $($hrow.CurrentGrade); recorded build $($hrow.RecordedBuild).$($hrow.RecordedUBR)"}
     if($historical.Count -gt 100){$lines+="  Omitted $($historical.Count-100) historical assessments; private report retains them."}
+    if($advisory){foreach($decision in @($advisory.Results)){$lines+="Supplemental scheduling: $($decision.Family); $($decision.State); priority $($decision.Priority); evidence gap $($decision.EvidenceGap); $($decision.Scheduling)"}}
     if($during){$lines+='During-run sampled event comparison (not all events):';foreach($g in @($during.Rows|Group-Object State)){$lines+="  $($g.Name): $($g.Count)"}}
     if(-not $report.Attempts.Count){
         if($report.StopReason -eq 'DiagnosticsComplete'){$lines+='Diagnostics completed; component repair was not authorized. Review findings before selecting an explicit repair mode.'}
@@ -434,7 +444,7 @@ function Invoke-TevaFramework($Options,[string]$StateRoot,[string]$ReleaseHash,[
     try{
         $guidance=@(Get-TevaRecommendations $report $ledgerSummary $ctx.Host.Build|Sort-Object @{Expression={switch($_.Priority){'ReconcileFirst'{0} 'InvestigateIfAffected'{1} 'EvidenceNeeded'{2} 'Low_IfUnused'{3} default{4}}}},Issue)
         $eventAdvice=@(Get-TevaEventAdvice $during $afterEvents $ctx.WorkerLifetimes)
-        $leads=@(Get-TevaEventLeads $afterEvents $ctx.WorkerLifetimes)
+        $leads=@(Get-TevaEventLeads $afterEvents $ctx.WorkerLifetimes $report.Final $advisory)
         $detailRows=@(Get-TevaIncidentDetails $report $correlations $advisory $guidance)
         $report|Add-Member NoteProperty HistoricalAssessment $historical -Force
         $report|Add-Member NoteProperty AdvisoryInvestigations $advisory -Force
